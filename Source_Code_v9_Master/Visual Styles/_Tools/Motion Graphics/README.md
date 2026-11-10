@@ -1,0 +1,1 @@
+Use the existing HyperFrames / Tesseract integration. Read its current guide and verify supported effects before building. Keep scene source editable and use verified word timing. No extra model is installed by this folder.

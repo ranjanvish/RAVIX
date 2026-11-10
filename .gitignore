@@ -1,0 +1,31 @@
+# Dependencies & modules
+node_modules/
+**/node_modules/
+vendor/node_modules/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large binary files & archives exceeding GitHub limits
+*.onnx
+*.zip
+*.tar
+*.tar.gz
+*.exe.WebView2/
+
+# Build artifacts & temp
+[Bb]in/
+[Oo]bj/
+*.log
+*.tmp
+.vs/
+.idea/
+.vscode/
+
+# OS generated
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,1 @@
+{"checked": "2026-11-10T04:02:11.959078+00:00", "available": false, "message": "Check/update failed: Command '['C:\\\\Users\\\\ranja\\\\AppData\\\\Local\\\\Programs\\\\RAVIX\\\\RAVIX AI Models\\\\WhisperX-Fast\\\\runtime\\\\Scripts\\\\python.exe', '-c', \"from importlib.metadata import version; print(version('rembg'))\"]' returned non-zero exit status 1."}

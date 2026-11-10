@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RAVIX</AssemblyName>
+    <RootNamespace>RAVIX</RootNamespace>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <StartupObject>RAVIX.MainForm</StartupObject>
+    <ApplicationIcon>ravix.ico</ApplicationIcon>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <Optimize>true</Optimize>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>webview2\Microsoft.Web.WebView2.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Web.WebView2.WinForms">
+      <HintPath>webview2\Microsoft.Web.WebView2.WinForms.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="engine_src\vox-doc.zip">
+      <LogicalName>RAVIX.VoxDoc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="engine_src\extension.zip">
+      <LogicalName>RAVIX.Extension</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="model_setup.py">
+      <LogicalName>RAVIX.ModelSetup</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ravix-dashboard.html">
+      <LogicalName>RAVIX.Dashboard</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

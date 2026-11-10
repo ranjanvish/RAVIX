@@ -1,0 +1,4805 @@
+<!doctype html>
+
+<html lang="hi">
+
+<head>
+
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>RAVIX AI Workspace</title>
+
+  <style>
+
+    :root {
+
+      --cw-bg: #f8fbfd;
+
+      --cw-panel: #ffffff;
+
+      --cw-border: #e2e9f1;
+
+      --cw-border-subtle: #edf2f7;
+
+      --cw-ink: #24314c;
+
+      --cw-ink-muted: #8d9ba8;
+
+      --cw-ink-secondary: #5a667e;
+
+      --cw-emerald: #00976b;
+
+      --cw-emerald-hover: #00845d;
+
+      --cw-emerald-light: #e1f4ee;
+
+      --cw-user-bubble: #e1f4ee;
+
+      --cw-assistant-bubble: #f4f6f9;
+
+      --cw-danger-bg: #fdf2f2;
+
+      --cw-danger-border: #f9d5d8;
+
+      --cw-danger-ink: #d64554;
+
+      --font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+
+    }
+
+
+
+    * {
+
+      box-sizing: border-box;
+
+      margin: 0;
+
+      padding: 0;
+
+    }
+
+
+
+    html, body {
+
+      height: 100%;
+
+      height: 100dvh;
+
+      background: var(--cw-bg);
+
+      color: var(--cw-ink);
+
+      font-family: var(--font-family);
+
+      font-size: 14px;
+
+      line-height: 1.5;
+
+      overflow: hidden;
+
+      -webkit-font-smoothing: antialiased;
+
+    }
+
+
+
+    .cw-shell {
+
+      width: 100%;
+
+      max-width: 100%;
+
+      min-width: 0;
+
+      height: 100%;
+
+      height: 100dvh;
+
+      margin: 0 auto;
+
+      padding: 8px;
+
+      display: flex;
+
+      flex-direction: column;
+
+      gap: 8px;
+
+      box-sizing: border-box;
+
+      overflow: hidden;
+
+    }
+
+
+
+    /* Compact Chat Toolbar (Ultra-Slim Professional Design) */
+    .compact-toolbar,
+    .compact-toolbar * {
+      box-sizing: border-box;
+    }
+
+    .compact-toolbar {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns:
+        minmax(0, 0.85fr)
+        minmax(0, 1.2fr)
+        minmax(0, 0.8fr)
+        minmax(0, 1.55fr);
+      gap: 4px;
+      align-items: stretch;
+      color: #1e293b;
+      font-family: inherit;
+    }
+
+    /* Sleek slim dropdown card: single crisp border, no clunky double-border */
+    .compact-toolbar .compact-field {
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 3px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .compact-toolbar .compact-field:hover {
+      border-color: #cbd5e1;
+    }
+
+    .compact-toolbar .compact-field:focus-within {
+      border-color: #00865c;
+      box-shadow: 0 0 0 1.5px rgba(0, 134, 92, 0.2);
+    }
+
+    /* Micro metadata label */
+    .compact-toolbar .compact-label {
+      min-width: 0;
+      display: block;
+      color: #64748b;
+      font-size: 9.5px;
+      line-height: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Inner select wrap - clean and borderless to avoid box-in-box look */
+    .compact-toolbar .compact-select-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+      height: 22px;
+      flex: 0 0 22px;
+      display: flex;
+      align-items: center;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+    }
+
+    /* Crisp proportional leading icon */
+    .compact-toolbar .compact-leading-icon {
+      position: absolute;
+      left: 1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .compact-toolbar .compact-leading-icon > *,
+    .compact-toolbar .compact-leading-icon img,
+    .compact-toolbar .compact-leading-icon svg {
+      width: 13px;
+      height: 13px;
+      max-width: 13px;
+      max-height: 13px;
+      object-fit: contain;
+    }
+
+    .compact-toolbar select {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 100%;
+      margin: 0;
+      padding: 0 14px 0 19px;
+      appearance: none;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: normal;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .compact-toolbar select:disabled {
+      color: #94a3b8;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+
+    .compact-toolbar .compact-chevron {
+      position: absolute;
+      right: 1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .compact-toolbar .compact-chevron svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    /* Project card matching height and ultra-sleek action buttons */
+    .compact-toolbar .compact-project-card {
+      width: 100%;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 22px 22px;
+      gap: 3px;
+      align-items: center;
+      padding: 3px 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .compact-toolbar .compact-project-card:hover {
+      border-color: #cbd5e1;
+    }
+
+    .compact-toolbar .compact-project-card:focus-within {
+      border-color: #00865c;
+      box-shadow: 0 0 0 1.5px rgba(0, 134, 92, 0.2);
+    }
+
+    .compact-toolbar .compact-project-card .compact-field {
+      min-width: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    /* Fixed small action buttons */
+    .compact-toolbar .compact-action {
+      width: 22px;
+      min-width: 22px;
+      max-width: 22px;
+      height: 22px;
+      margin: 0;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .compact-toolbar .compact-action svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .compact-toolbar .compact-action:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+
+    .compact-toolbar .compact-action--delete {
+      color: #dc2626;
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .compact-toolbar .compact-action--delete:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .compact-toolbar .compact-action:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .compact-toolbar select:focus-visible,
+    .compact-toolbar button:focus-visible {
+      outline: 1.5px solid #00865c;
+      outline-offset: 1px;
+    }
+
+    .cw-chat-panel {
+
+      background: var(--cw-panel);
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 18px;
+
+      display: flex;
+
+      flex-direction: column;
+
+      flex: 1;
+
+      min-height: 0;
+
+      box-shadow: 0 2px 14px rgba(36, 49, 76, 0.03);
+
+      overflow: hidden;
+
+    }
+
+
+
+    /* Scrollable Conversation History */
+
+    .cw-messages {
+
+      flex: 1;
+
+      min-height: 0;
+
+      overflow-y: auto;
+
+      padding: 22px 26px 14px;
+
+      display: flex;
+
+      flex-direction: column;
+
+      gap: 20px;
+
+      overscroll-behavior: contain;
+
+    }
+
+
+
+    .cw-message {
+
+      display: flex;
+
+      gap: 14px;
+
+      align-items: flex-start;
+
+      width: 100%;
+
+    }
+
+
+
+    /* Avatars */
+
+    .cw-avatar {
+
+      width: 36px;
+
+      height: 36px;
+
+      flex-shrink: 0;
+
+      display: inline-flex;
+
+      align-items: center;
+
+      justify-content: center;
+
+      font-weight: 700;
+
+    }
+
+
+
+    .cw-avatar--agent {
+
+      background: var(--cw-emerald-light);
+
+      border-radius: 8px;
+
+      color: var(--cw-emerald);
+
+    }
+
+
+
+    .cw-avatar--user {
+
+      background: #d1fae5;
+
+      border-radius: 50%;
+
+      color: #047857;
+
+      font-size: 13px;
+
+    }
+
+
+
+    .cw-avatar--codex {
+
+      background: #009569;
+
+      border-radius: 8px;
+
+    }
+
+
+
+    .cw-avatar--codex img {
+
+      width: 22px;
+
+      height: 22px;
+
+      filter: brightness(0) invert(1);
+
+    }
+
+
+
+    .cw-avatar--antigravity {
+
+      background: #eef3ff;
+
+      border-radius: 8px;
+
+    }
+
+
+
+    .cw-avatar--antigravity img {
+
+      width: 22px;
+
+      height: 22px;
+
+    }
+
+
+
+    .cw-avatar--claude {
+
+      background: #f8e9df;
+
+      border-radius: 8px;
+
+    }
+
+
+
+    .cw-avatar--claude img {
+
+      width: 22px;
+
+      height: 22px;
+
+    }
+
+
+
+    .cw-message-body {
+
+      flex: 1;
+
+      min-width: 0;
+
+      display: flex;
+
+      flex-direction: column;
+
+    }
+
+
+
+    .cw-message-header {
+
+      display: flex;
+
+      align-items: center;
+
+      margin-bottom: 6px;
+
+      line-height: 1.2;
+
+    }
+
+
+
+    .cw-message-name {
+
+      font-size: 14px;
+
+      font-weight: 700;
+
+      color: var(--cw-ink);
+
+      margin-right: 8px;
+
+    }
+
+
+
+    .cw-message-time {
+
+      font-size: 12px;
+
+      font-weight: 400;
+
+      color: var(--cw-ink-muted);
+
+    }
+
+
+
+    .cw-message-actions {
+
+      margin-left: auto;
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 3px;
+
+    }
+
+
+
+    .cw-action-btn {
+
+      background: transparent;
+
+      border: none;
+
+      padding: 3px 5px;
+
+      color: var(--cw-ink-muted);
+
+      cursor: pointer;
+
+      border-radius: 4px;
+
+      display: inline-flex;
+
+      align-items: center;
+
+      justify-content: center;
+
+      transition: all 0.15s ease;
+
+    }
+
+
+
+    .cw-action-btn:hover {
+
+      color: var(--cw-ink);
+
+      background: #eef2f6;
+
+    }
+
+
+
+    .cw-action-btn svg {
+
+      display: block;
+
+    }
+
+
+
+    .cw-action-btn.active {
+
+      color: var(--cw-emerald);
+
+      background: var(--cw-emerald-light);
+
+    }
+
+
+
+    /* Message Bubbles */
+
+    .cw-bubble {
+
+      border-radius: 12px;
+
+      font-size: 14px;
+
+      line-height: 1.6;
+
+      color: var(--cw-ink);
+
+      word-break: break-word;
+
+    }
+
+
+
+    .cw-bubble p {
+
+      margin: 0 0 12px 0;
+
+    }
+
+
+
+    .cw-bubble p:last-child {
+
+      margin-bottom: 0;
+
+    }
+
+
+
+    .cw-bubble strong {
+
+      font-weight: 700;
+
+      color: var(--cw-ink);
+
+    }
+
+
+
+    .cw-bubble code,
+
+    .cw-code-pill {
+
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      font-size: 13px;
+
+      background: #e2e9f1;
+
+      padding: 2px 6px;
+
+      border-radius: 4px;
+
+      font-weight: 500;
+
+    }
+
+
+
+    .cw-message--user .cw-bubble {
+
+      background: var(--cw-user-bubble);
+
+      padding: 12px 18px;
+
+      width: 100%;
+
+      border-radius: 12px;
+
+    }
+
+
+
+    .cw-message--assistant .cw-bubble {
+
+      background: var(--cw-assistant-bubble);
+
+      padding: 16px 20px;
+
+      width: 100%;
+
+      border-radius: 12px;
+
+    }
+
+
+
+    /* Status Cards (Agent Mode & receipts) */
+
+    .cw-status-card {
+
+      background: var(--cw-assistant-bubble);
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 12px;
+
+      padding: 13px 18px;
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 14px;
+
+      margin-bottom: 10px;
+
+      color: var(--cw-ink);
+
+      font-size: 14px;
+
+      line-height: 1.5;
+
+      width: 100%;
+
+    }
+
+
+
+    .cw-status-card:last-child {
+
+      margin-bottom: 0;
+
+    }
+
+
+
+    .cw-run-spinner {
+
+      width: 20px;
+
+      height: 20px;
+
+      border: 2.5px solid #a7e3cb;
+
+      border-top-color: var(--cw-emerald);
+
+      border-radius: 50%;
+
+      animation: cw-spin 0.8s linear infinite;
+
+      flex-shrink: 0;
+
+    }
+
+
+
+    @keyframes cw-spin {
+
+      to { transform: rotate(360deg); }
+
+    }
+
+
+
+    .cw-status-badge {
+
+      width: 32px;
+
+      height: 32px;
+
+      border-radius: 8px;
+
+      background: var(--cw-emerald-light);
+
+      display: grid;
+
+      place-items: center;
+
+      color: var(--cw-emerald);
+
+      flex-shrink: 0;
+
+    }
+
+
+
+    .cw-status-badge svg {
+
+      width: 18px;
+
+      height: 18px;
+
+    }
+
+
+
+    /* Attachment Card */
+
+    .cw-attachment-card {
+
+      margin-top: 10px;
+
+      background: var(--cw-assistant-bubble);
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 10px;
+
+      padding: 8px 12px;
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 12px;
+
+      width: 100%;
+
+    }
+
+
+
+    .cw-attachment-thumb {
+
+      width: 44px;
+
+      height: 44px;
+
+      border-radius: 6px;
+
+      object-fit: cover;
+
+      border: 1px solid #dbe5ee;
+
+      flex-shrink: 0;
+
+      background: #fff;
+
+    }
+
+
+
+    .cw-attachment-info {
+
+      display: flex;
+
+      flex-direction: column;
+
+      min-width: 0;
+
+      flex: 1;
+
+    }
+
+
+
+    .cw-attachment-name {
+
+      font-size: 13.5px;
+
+      font-weight: 500;
+
+      color: var(--cw-ink);
+
+      white-space: nowrap;
+
+      overflow: hidden;
+
+      text-overflow: ellipsis;
+
+    }
+
+
+
+    .cw-attachment-meta {
+
+      font-size: 11.5px;
+
+      color: var(--cw-ink-muted);
+
+      margin-top: 2px;
+
+    }
+
+
+
+    .cw-attachment-remove {
+
+      background: transparent;
+
+      border: none;
+
+      color: var(--cw-ink-muted);
+
+      cursor: pointer;
+
+      padding: 4px;
+
+      margin-left: 8px;
+
+      display: flex;
+
+      align-items: center;
+
+      border-radius: 4px;
+
+      flex-shrink: 0;
+
+    }
+
+
+
+    .cw-attachment-remove:hover {
+
+      color: var(--cw-ink);
+
+      background: #e2eaf1;
+
+    }
+
+
+
+    /* Error Alert */
+
+    .cw-error-banner {
+
+      margin: 0 20px 10px;
+
+      padding: 10px 16px;
+
+      border-radius: 10px;
+
+      background: var(--cw-danger-bg);
+
+      border: 1px solid var(--cw-danger-border);
+
+      color: var(--cw-danger-ink);
+
+      font-size: 13px;
+
+      line-height: 1.45;
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: space-between;
+
+      gap: 12px;
+
+    }
+
+    .cw-error-text {
+
+      flex: 1 1 auto;
+
+      min-width: 0;
+
+      word-break: break-word;
+
+    }
+
+    .cw-error-dismiss {
+
+      flex: 0 0 auto;
+
+      background: none;
+
+      border: none;
+
+      color: var(--cw-danger-ink);
+
+      font-size: 18px;
+
+      line-height: 1;
+
+      cursor: pointer;
+
+      padding: 2px 6px;
+
+      border-radius: 4px;
+
+      opacity: 0.75;
+
+    }
+
+    .cw-error-dismiss:hover {
+
+      opacity: 1;
+
+      background: rgba(0, 0, 0, 0.06);
+
+    }
+
+
+
+    /* Composer */
+
+    .cw-composer {
+
+      margin: 8px 18px 6px;
+
+      background: var(--cw-panel);
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 14px;
+
+      padding: 12px 16px 14px;
+
+      box-shadow: 0 1px 6px rgba(36, 49, 76, 0.02);
+
+      flex-shrink: 0;
+
+      display: flex;
+
+      flex-direction: column;
+
+    }
+
+    /* CLI Live Status Bar */
+
+    .cw-cli-status-bar {
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: space-between;
+
+      gap: 6px;
+
+      margin: 0 18px 10px;
+
+      padding: 3px 6px;
+
+      background: rgba(0, 0, 0, 0.025);
+
+      border-radius: 8px;
+
+      border: 1px solid rgba(0, 0, 0, 0.05);
+
+      flex-shrink: 0;
+
+      user-select: none;
+
+    }
+
+    .cw-cli-pill {
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 4px;
+
+      background: transparent;
+
+      border: 1px solid transparent;
+
+      padding: 2px 6px;
+
+      border-radius: 6px;
+
+      cursor: pointer;
+
+      font-size: 11px;
+
+      font-family: inherit;
+
+      color: var(--cw-ink-muted);
+
+      transition: all 0.15s ease;
+
+      white-space: nowrap;
+
+      text-decoration: none;
+
+    }
+
+    .cw-cli-pill:hover {
+
+      background: rgba(0, 0, 0, 0.05);
+
+      color: var(--cw-ink);
+
+    }
+
+    .cw-cli-pill.is-active {
+
+      background: var(--cw-panel);
+
+      border-color: rgba(0, 0, 0, 0.08);
+
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+      color: var(--cw-ink);
+
+      font-weight: 600;
+
+    }
+
+    .cw-cli-name {
+
+      font-size: 10.5px;
+
+      opacity: 0.85;
+
+    }
+
+    .cw-cli-state {
+
+      font-size: 10.5px;
+
+      font-weight: 600;
+
+    }
+
+    .cw-cli-dot {
+
+      width: 6.5px;
+
+      height: 6.5px;
+
+      border-radius: 50%;
+
+      display: inline-block;
+
+      flex-shrink: 0;
+
+    }
+
+    .cw-cli-dot--green {
+
+      background: #16a34a;
+
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+
+    }
+
+    .cw-cli-dot--amber {
+
+      background: #f59e0b;
+
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+
+    }
+
+    .cw-cli-dot--red {
+
+      background: #ef4444;
+
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+
+    }
+
+    .cw-cli-dot--gray {
+
+      background: #94a3b8;
+
+      box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.25);
+
+    }
+
+    @media (max-width: 560px) {
+
+      .cw-cli-status-bar {
+
+        margin: 0 10px 8px;
+
+        gap: 3px;
+
+        padding: 2px 4px;
+
+      }
+
+      .cw-cli-pill {
+
+        padding: 2px 4px;
+
+        font-size: 9.5px;
+
+        gap: 3px;
+
+      }
+
+      .cw-cli-name, .cw-cli-state {
+
+        font-size: 9.5px;
+
+      }
+
+    }
+
+
+
+
+
+    .cw-pending-list {
+
+      display: flex;
+
+      flex-wrap: wrap;
+
+      gap: 8px;
+
+      margin-bottom: 8px;
+
+    }
+
+
+
+    .cw-pending-item {
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 8px;
+
+      padding: 4px 10px;
+
+      background: #f1f5f9;
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 6px;
+
+      font-size: 12px;
+
+      color: var(--cw-ink);
+
+    }
+
+
+
+    .cw-pending-item button {
+
+      background: transparent;
+
+      border: none;
+
+      color: var(--cw-ink-muted);
+
+      cursor: pointer;
+
+    }
+
+
+
+    .cw-textarea {
+
+      width: 100%;
+
+      border: none;
+
+      outline: none;
+
+      background: transparent;
+
+      font-family: inherit;
+
+      font-size: 14px;
+
+      line-height: 1.5;
+
+      color: var(--cw-ink);
+
+      resize: none;
+
+      min-height: 48px;
+
+      max-height: 120px;
+
+    }
+
+
+
+    .cw-textarea::placeholder {
+
+      color: var(--cw-ink-muted);
+
+    }
+
+
+
+    .cw-composer-footer {
+
+      display: flex;
+
+      justify-content: space-between;
+
+      align-items: center;
+
+      margin-top: 8px;
+
+    }
+
+
+
+    .cw-tools-left {
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 8px;
+
+    }
+
+
+
+    .cw-btn-tool {
+
+      background: var(--cw-panel);
+
+      border: 1px solid #dce5ec;
+
+      border-radius: 8px;
+
+      padding: 6px 14px;
+
+      font-family: inherit;
+
+      font-size: 13px;
+
+      font-weight: 500;
+
+      color: #405167;
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 6px;
+
+      cursor: pointer;
+
+      transition: all 0.15s ease;
+
+    }
+
+
+
+    .cw-btn-tool:hover:not(:disabled) {
+
+      background: #f6f9fc;
+
+      border-color: #cbd8e4;
+
+      color: var(--cw-ink);
+
+    }
+
+
+
+    .cw-btn-tool:disabled {
+
+      opacity: 0.5;
+
+      cursor: not-allowed;
+
+    }
+
+
+
+    .cw-btn-send {
+
+      background: var(--cw-emerald);
+
+      border: none;
+
+      border-radius: 8px;
+
+      padding: 8px 22px;
+
+      font-family: inherit;
+
+      font-size: 14px;
+
+      font-weight: 600;
+
+      color: #ffffff;
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 6px;
+
+      cursor: pointer;
+
+      box-shadow: 0 2px 6px rgba(0, 151, 107, 0.2);
+
+      transition: all 0.15s ease;
+
+    }
+
+
+
+    .cw-btn-send:hover:not(:disabled) {
+
+      background: var(--cw-emerald-hover);
+
+    }
+
+
+
+    .cw-btn-send:disabled {
+
+      opacity: 0.55;
+
+      cursor: not-allowed;
+
+    }
+
+
+
+    /* Path Dialog Modal */
+
+    .cw-dialog-overlay {
+
+      position: fixed;
+
+      inset: 0;
+
+      background: rgba(15, 23, 42, 0.4);
+
+      backdrop-filter: blur(2px);
+
+      z-index: 1000;
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: center;
+
+    }
+
+
+
+    .cw-dialog-overlay[hidden] {
+
+      display: none !important;
+
+    }
+
+
+
+    .cw-dialog-box {
+
+      width: min(92vw, 440px);
+
+      background: #ffffff;
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 14px;
+
+      padding: 22px;
+
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+
+      display: flex;
+
+      flex-direction: column;
+
+      gap: 12px;
+
+    }
+
+
+
+    .cw-dialog-box h3 {
+
+      font-size: 16px;
+
+      font-weight: 700;
+
+      color: var(--cw-ink);
+
+    }
+
+
+
+    .cw-dialog-box p {
+
+      font-size: 13px;
+
+      color: var(--cw-ink-secondary);
+
+    }
+
+
+
+    .cw-dialog-box input {
+
+      width: 100%;
+
+      border: 1px solid var(--cw-border);
+
+      border-radius: 8px;
+
+      padding: 9px 12px;
+
+      font-family: inherit;
+
+      font-size: 13px;
+
+      outline: none;
+
+    }
+
+
+
+    .cw-dialog-box input:focus {
+
+      border-color: var(--cw-emerald);
+
+    }
+
+
+
+    .cw-dialog-actions {
+
+      display: flex;
+
+      justify-content: flex-end;
+
+      gap: 8px;
+
+      margin-top: 6px;
+
+    }
+
+
+
+    .cw-dialog-btn {
+
+      padding: 7px 16px;
+
+      border-radius: 8px;
+
+      font-family: inherit;
+
+      font-size: 13px;
+
+      font-weight: 500;
+
+      cursor: pointer;
+
+    }
+
+
+
+    .cw-dialog-btn--cancel {
+
+      background: #fff;
+
+      border: 1px solid var(--cw-border);
+
+      color: var(--cw-ink-secondary);
+
+    }
+
+
+
+    .cw-dialog-btn--ok {
+
+      background: var(--cw-emerald);
+
+      border: none;
+
+      color: #fff;
+
+    }
+
+
+
+    /* Responsive Design */
+
+    @media (max-width: 560px) {
+
+      .cw-shell {
+
+        padding: 8px 8px 12px;
+
+        gap: 8px;
+
+      }
+
+      .cw-messages {
+
+        padding: 14px 12px;
+
+        gap: 14px;
+
+      }
+
+      .cw-composer {
+
+        margin: 6px 10px 12px;
+
+        padding: 10px 12px;
+
+      }
+
+      .cw-tools-left {
+
+        gap: 5px;
+
+      }
+
+      .cw-btn-tool {
+
+        padding: 6px 10px;
+
+        font-size: 12px;
+
+      }
+
+      .cw-btn-send {
+
+        padding: 8px 16px;
+
+      }
+
+    }
+
+
+
+    /* Live tool activity pills */
+
+    .cw-activities-list {
+
+      margin-bottom: 6px;
+
+      display: flex;
+
+      flex-wrap: wrap;
+
+      gap: 4px;
+
+    }
+
+    .cw-activity-item {
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 5px;
+
+      font-size: 11px;
+
+      color: var(--cw-ink-secondary);
+
+      background: #edf3f0;
+
+      border: 1px solid #dbe6e0;
+
+      border-radius: 6px;
+
+      padding: 2px 8px;
+
+      margin: 2px 4px 2px 0;
+
+      font-family: inherit;
+
+    }
+
+    .cw-activity-icon {
+
+      font-size: 11px;
+
+    }
+
+
+
+    /* Interactive approval card */
+
+    .cw-message--approval {
+
+      margin: 8px 0;
+
+    }
+
+    .cw-approval-card {
+
+      background: #fff;
+
+      border: 1px solid #f6c343;
+
+      border-left: 4px solid #e5a100;
+
+      border-radius: 8px;
+
+      padding: 10px 14px;
+
+      display: flex;
+
+      flex-direction: column;
+
+      gap: 8px;
+
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+
+    }
+
+    .cw-approval-header {
+
+      display: flex;
+
+      justify-content: space-between;
+
+      align-items: center;
+
+      font-size: 11px;
+
+      font-weight: 700;
+
+      color: #946200;
+
+      text-transform: uppercase;
+
+      letter-spacing: 0.04em;
+
+    }
+
+    .cw-approval-body {
+
+      font-size: 13px;
+
+      color: var(--cw-ink);
+
+      line-height: 1.4;
+
+    }
+
+    .cw-approval-actions {
+
+      display: flex;
+
+      gap: 8px;
+
+      margin-top: 4px;
+
+    }
+
+    .cw-btn-approve {
+
+      background: #00976b;
+
+      color: #fff;
+
+      border: none;
+
+      border-radius: 6px;
+
+      padding: 6px 14px;
+
+      font-weight: 600;
+
+      font-size: 12px;
+
+      cursor: pointer;
+
+      transition: background 0.15s ease;
+
+    }
+
+    .cw-btn-approve:hover { background: #00845d; }
+
+    .cw-btn-reject {
+
+      background: #fff;
+
+      color: #d64554;
+
+      border: 1px solid #f9d5d8;
+
+      border-radius: 6px;
+
+      padding: 6px 14px;
+
+      font-weight: 600;
+
+      font-size: 12px;
+
+      cursor: pointer;
+
+      transition: background 0.15s ease;
+
+    }
+
+    .cw-btn-reject:hover { background: #fdf2f2; }
+
+    .cw-approval-resolved {
+
+      font-size: 12px;
+
+      font-weight: 600;
+
+      padding: 4px 10px;
+
+      border-radius: 4px;
+
+      display: inline-block;
+
+    }
+
+    .cw-approval-resolved--approved { color: #00976b; background: #e1f4ee; }
+
+    .cw-approval-resolved--rejected { color: #d64554; background: #fdf2f2; }
+
+
+    /* File Reveal Chips, Links & Toast */
+    .cw-file-reveal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f0f7f4;
+      border: 1px solid #b7dfcf;
+      border-radius: 8px;
+      padding: 3px 9px;
+      margin: 3px 2px;
+      cursor: pointer;
+      color: #0d5f3a;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 1.4;
+      transition: all 0.15s ease;
+      user-select: none;
+      vertical-align: middle;
+      text-decoration: none;
+    }
+    .cw-file-reveal-chip:hover {
+      background: #00865c;
+      color: #ffffff;
+      border-color: #00865c;
+      box-shadow: 0 2px 6px rgba(0, 134, 92, 0.25);
+      transform: translateY(-1px);
+    }
+    .cw-file-reveal-chip:hover .cw-file-reveal-btn {
+      background: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+    .cw-file-reveal-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+    .cw-file-reveal-name {
+      font-family: inherit;
+      font-weight: 600;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cw-file-reveal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #dff1e9;
+      color: #00865c;
+      border: none;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 4px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .cw-file-reveal-pill {
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .cw-file-reveal-pill:hover {
+      background: #00865c !important;
+      color: #ffffff !important;
+      box-shadow: 0 1px 4px rgba(0, 134, 92, 0.2);
+    }
+    .cw-chat-link {
+      color: #00865c;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    .cw-chat-link:hover {
+      color: #005a3e;
+    }
+    .cw-code-block {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      margin: 8px 0;
+    }
+
+    #cw-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(20, 28, 24, 0.95);
+      color: #ffffff;
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 999999;
+    }
+    #cw-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+  </style>
+
+
+<style id="chat-config-layout">
+.compact-toolbar{grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);grid-template-areas:"agent model" "tier project";grid-template-rows:repeat(2,24px);gap:2px 6px}
+.compact-toolbar>.compact-field:nth-child(1){grid-area:agent}
+.compact-toolbar>.compact-field:nth-child(2){grid-area:model}
+.compact-toolbar>.compact-field:nth-child(3){grid-area:tier}
+.compact-toolbar>.compact-project-card{grid-area:project;padding:0 3px 0 6px}
+.compact-toolbar .compact-field{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px;padding:0 6px;background:#fafcfb;border-color:#dbe5df}
+.compact-toolbar .compact-label{text-transform:none;font:600 11px/1.2 "Segoe UI",sans-serif;letter-spacing:0;color:#456254}
+.compact-toolbar .compact-select-wrap{height:22px}
+.compact-toolbar .compact-leading-icon{display:none}
+.compact-toolbar select{height:22px;padding:0 12px 0 0;font:600 12px/1.2 "Segoe UI",sans-serif;color:#172e25}
+.compact-toolbar .compact-project-card .compact-field{padding:0}
+.compact-toolbar .compact-chevron{color:#557665}
+@media(max-width:440px){.compact-toolbar{grid-template-columns:minmax(0,.78fr) minmax(0,1.4fr);gap:2px}.compact-toolbar .compact-field{padding-inline:3px;gap:3px}.compact-toolbar .compact-project-card{padding-inline:3px;gap:1px}}
+</style>
+</head>
+
+<body>
+
+  <div class="cw-shell">
+
+    <!-- Compact Chat Toolbar -->
+
+    <header class="compact-toolbar" role="toolbar" aria-label="Chat configuration">
+
+      <!-- Agent -->
+
+      <label class="compact-field">
+
+        <span class="compact-label">Agent</span>
+
+        <span class="compact-select-wrap">
+
+          <span class="compact-leading-icon cw-brand" id="agent-icon">
+
+            <img src="/brands/openai.svg" alt="OpenAI">
+
+          </span>
+
+          <select id="provider" aria-label="Agent">
+
+            <option value="codex">Codex</option>
+
+            <option value="antigravity">Antigravity</option>
+
+            <option value="claude">Claude</option>
+
+          </select>
+
+          <span class="compact-chevron">
+
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+
+          </span>
+
+        </span>
+
+      </label>
+
+
+
+      <!-- Provider / Model -->
+
+      <label class="compact-field">
+
+        <span class="compact-label">Model</span>
+
+        <span class="compact-select-wrap">
+
+          <span class="compact-leading-icon cw-brand" id="model-icon">
+
+            <img src="/brands/openai.svg" alt="OpenAI">
+
+          </span>
+
+          <select id="model" aria-label="Provider / Model">
+
+            <option value="">Provider default</option>
+
+          </select>
+
+          <span class="compact-chevron">
+
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+
+          </span>
+
+        </span>
+
+      </label>
+
+
+
+      <!-- Version / Tier -->
+
+      <label class="compact-field">
+
+        <span class="compact-label">Tier</span>
+
+        <span class="compact-select-wrap">
+
+          <span class="compact-leading-icon cw-brand" id="effort-icon">
+
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 10 5-10 5L2 8Z M2 12l10 5 10-5 M2 16l10 5 10-5"/></svg>
+
+          </span>
+
+          <select id="effort" aria-label="Reasoning power">
+
+            <option value="">Provider default</option>
+
+          </select>
+
+          <span class="compact-chevron">
+
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+
+          </span>
+
+        </span>
+
+      </label>
+
+
+
+      <!-- Project + Action Buttons in one combined outer card -->
+
+      <div class="compact-project-card">
+
+        <label class="compact-field">
+
+          <span class="compact-label">Project</span>
+
+          <span class="compact-select-wrap">
+
+            <span class="compact-leading-icon cw-brand">
+
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+
+            </span>
+
+            <select id="project-select" aria-label="Project">
+
+              <option value="">Select project...</option>
+
+            </select>
+
+            <span class="compact-chevron">
+
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+
+            </span>
+
+          </span>
+
+        </label>
+
+
+
+        <!-- Refresh Button -->
+
+        <button
+
+          type="button"
+
+          class="compact-action"
+
+          id="refresh"
+
+          title="Refresh session state"
+
+          aria-label="Refresh session"
+
+        >
+
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5 M4 17v-5h5 M6.1 7a7 7 0 0 1 11.6-2L20 8 M4 16l2.3 3A7 7 0 0 0 18 17"/></svg>
+
+        </button>
+
+
+
+        <!-- Delete Button -->
+
+        <button
+
+          type="button"
+
+          class="compact-action compact-action--delete"
+
+          id="delete"
+
+          title="Delete conversation"
+
+          aria-label="Delete conversation"
+
+        >
+
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7"/></svg>
+
+        </button>
+
+      </div>
+
+    </header>
+
+
+
+    <!-- Main Chat Container -->
+
+    <main class="cw-chat-panel">
+
+      <!-- Scrollable Message List -->
+
+      <div class="cw-messages" id="messages" role="log" aria-live="polite">
+
+        <div id="feed-mount"></div>
+
+      </div>
+
+
+
+      <!-- Error Alert Mount -->
+
+      <div id="error-mount"></div>
+
+
+
+      <!-- Composer Card -->
+
+      <form class="cw-composer" id="composer-form">
+
+        <div class="cw-pending-list" id="pending-files"></div>
+
+
+
+        <textarea
+
+          id="prompt"
+
+          class="cw-textarea"
+
+          placeholder="अपना message यहाँ लिखें..."
+
+          rows="2"
+
+          aria-label="Message"
+
+        ></textarea>
+
+
+
+        <div class="cw-composer-footer">
+
+          <div class="cw-tools-left">
+
+            <input type="file" id="file-picker" multiple hidden><span id="attach-progress" role="status"></span>
+
+
+
+            <button type="button" class="cw-btn-tool" id="btn-files" title="Attach files">
+
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 17 8-8a3 3 0 0 0-4-4L4 14a5 5 0 0 0 7 7l9-9 M7 15l8-8"/></svg>
+
+              Files
+
+            </button>
+
+
+
+            <button type="button" class="cw-btn-tool" id="btn-folder" title="Attach a local folder or skill package">Folder</button><button type="button" class="cw-btn-tool" id="btn-path" title="Attach file from local absolute path">
+
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+
+              Path
+
+            </button>
+
+
+
+            <button type="button" class="cw-btn-tool" id="stop" disabled title="Stop generation">
+
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h12v12H6Z"/></svg>
+
+              Stop
+
+            </button>
+
+          </div>
+
+
+
+          <button type="submit" class="cw-btn-send" id="send" disabled>
+
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4 20-7Z M22 2 11 13"/></svg>
+
+            Send
+
+          </button>
+
+        </div>
+
+      </form>
+
+
+
+      <!-- CLI Live Status Bar -->
+
+      <div class="cw-cli-status-bar" id="cli-status-bar" role="status" aria-label="CLI Live Status">
+
+        <button type="button" class="cw-cli-pill is-active" id="cli-pill-antigravity" data-provider="antigravity" title="Antigravity CLI: Live & ready. Click to switch.">
+
+          <span class="cw-cli-dot cw-cli-dot--green" id="cli-dot-antigravity"></span>
+
+          <span class="cw-cli-name">Antigravity:</span>
+
+          <span class="cw-cli-state" id="cli-state-antigravity">Live</span>
+
+        </button>
+
+        <button type="button" class="cw-cli-pill" id="cli-pill-codex" data-provider="codex" title="Codex CLI. Click to switch.">
+
+          <span class="cw-cli-dot cw-cli-dot--amber" id="cli-dot-codex"></span>
+
+          <span class="cw-cli-name">Codex:</span>
+
+          <span class="cw-cli-state" id="cli-state-codex">Limit (Nov 4)</span>
+
+        </button>
+
+        <button type="button" class="cw-cli-pill" id="cli-pill-claude" data-provider="claude" title="Claude CLI. Click to switch.">
+
+          <span class="cw-cli-dot cw-cli-dot--gray" id="cli-dot-claude"></span>
+
+          <span class="cw-cli-name">Claude:</span>
+
+          <span class="cw-cli-state" id="cli-state-claude">Sign-in</span>
+
+        </button>
+
+      </div>
+
+    </main>
+
+  </div>
+
+
+
+  <!-- Path Modal Dialog -->
+
+  <div id="path-dialog" class="cw-dialog-overlay" hidden>
+
+    <div class="cw-dialog-box" role="dialog" aria-modal="true" aria-labelledby="path-title">
+
+      <h3 id="path-title">Attach Local Path</h3>
+
+      <p>Enter an absolute Windows file path (e.g. C:\path\to\file.jpg):</p>
+
+      <input type="text" id="path-input" placeholder="C:\Users\ranja\Pictures\image.jpg" aria-label="Local file path">
+
+      <div class="cw-dialog-actions">
+
+        <button type="button" class="cw-dialog-btn cw-dialog-btn--cancel" id="path-cancel">Cancel</button>
+
+        <button type="button" class="cw-dialog-btn cw-dialog-btn--ok" id="path-ok">Attach</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+
+  <!-- User Profile Modal Dialog -->
+
+  <div id="profile-dialog" class="cw-dialog-overlay" hidden>
+
+    <div class="cw-dialog-box" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title" style="max-width:380px;">
+
+      <h3 id="profile-dialog-title" style="margin-bottom:12px;font-size:15px;color:var(--cw-ink,#17221e);">User Profile & Avatar</h3>
+
+      <div style="display:flex;flex-direction:column;gap:14px;align-items:center;">
+
+        <div id="chatProfileAvatarWrap" style="width:64px;height:64px;border-radius:50%;background:#d3f2e4;color:#1a6a4a;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #b2d1c0;cursor:pointer;" title="Click to upload custom picture">
+
+          <span id="chatProfileAvatarText">JS</span>
+
+          <img id="chatProfileAvatarImg" src="" style="width:100%;height:100%;object-fit:cover;display:none;" />
+
+        </div>
+
+        <input type="file" id="chatProfilePicInput" accept="image/*" style="display:none;" />
+
+        <div style="display:flex;gap:6px;">
+
+          <button type="button" class="cw-dialog-btn" id="btnChooseChatPic" style="font-size:11px;padding:4px 10px;cursor:pointer;">Upload Photo</button>
+
+          <button type="button" class="cw-dialog-btn cw-dialog-btn--cancel" id="btnRemoveChatPic" style="font-size:11px;padding:4px 10px;cursor:pointer;color:#ef4444;">Remove</button>
+
+        </div>
+
+        <div style="width:100%;display:flex;flex-direction:column;gap:4px;">
+
+          <label style="font-size:11px;font-weight:700;color:var(--cw-ink,#17221e);">Your Name (Display Name):</label>
+
+          <input type="text" id="chatProfileNameInput" placeholder="e.g. Ranjan" style="width:100%;padding:7px 10px;font-size:12.5px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;">
+
+        </div>
+
+        <div style="width:100%;display:flex;flex-direction:column;gap:4px;">
+
+          <label style="font-size:11px;font-weight:700;color:var(--cw-ink,#17221e);">Initials (for circle when no photo):</label>
+
+          <input type="text" id="chatProfileInitialsInput" maxlength="3" placeholder="e.g. RV" style="width:100px;padding:7px 10px;font-size:12.5px;border:1px solid #cbd5e1;border-radius:6px;text-transform:uppercase;box-sizing:border-box;">
+
+        </div>
+
+      </div>
+
+      <div class="cw-dialog-actions" style="margin-top:16px;">
+
+        <button type="button" class="cw-dialog-btn cw-dialog-btn--cancel" id="profile-dialog-cancel">Cancel</button>
+
+        <button type="button" class="cw-dialog-btn cw-dialog-btn--ok" id="profile-dialog-save">Save Profile</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+
+  <script>
+
+    const $ = id => document.getElementById(id);
+
+
+
+    const BRANDS = {
+
+      codex: { src: '/brands/openai.svg', name: 'OpenAI' },
+
+      antigravity: { src: '/brands/antigravity.svg', name: 'Antigravity' },
+
+      claude: { src: '/brands/claude.svg', name: 'Claude' }
+
+    };
+
+
+
+    let pid = '';
+
+    let projectsList = [];
+
+    let run = '';
+
+    let cursor = 0;
+
+    let status = null;
+
+    let active = false;
+
+    let isSubmitting = false, importingAttachments = false;
+
+    let currentRequestId = null;
+
+    let lastSubmittedPayload = null;
+
+    let polling = false;
+
+    let epoch = 0;
+
+    let messages = [];
+
+    let pendingAttachments = [];
+
+    let agyModels = null;
+
+    let isComposing = false;
+
+
+
+    // User Profile Helpers
+
+    function getUserProfile() {
+
+      try {
+
+        const raw = localStorage.getItem('ravix_user_profile');
+
+        if (raw) {
+
+          const p = JSON.parse(raw);
+
+          if (p && typeof p === 'object') return p;
+
+        }
+
+      } catch (e) {}
+
+      return { name: 'You', initials: 'JS', avatar: '' };
+
+    }
+
+
+
+    function setUserProfile(p) {
+
+      try {
+
+        localStorage.setItem('ravix_user_profile', JSON.stringify(p));
+
+      } catch (e) {}
+
+    }
+
+
+
+    function computeInitials(name) {
+
+      if (!name || !name.trim()) return 'JS';
+
+      const parts = name.trim().split(/\s+/);
+
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+
+    }
+
+
+
+    // Helper: Escape HTML
+
+    function escapeHtml(str) {
+
+      if (!str) return '';
+
+      return String(str)
+
+        .replace(/&/g, '&amp;')
+
+        .replace(/</g, '&lt;')
+
+        .replace(/>/g, '&gt;')
+
+        .replace(/"/g, '&quot;')
+
+        .replace(/'/g, '&#39;');
+
+    }
+
+
+
+    // Helper: Safe File Path & Explorer Reveal
+    function isLocalFilePath(str) {
+      if (!str) return false;
+      const s = str.trim();
+      return s.startsWith('file:///') || s.startsWith('file://') || /^[a-zA-Z]:[\\/]/.test(s);
+    }
+
+    function cleanFilePath(raw) {
+      if (!raw) return '';
+      let p = raw.trim();
+      if (p.startsWith('file:///')) p = p.slice(8);
+      else if (p.startsWith('file://')) p = p.slice(7);
+      try { p = decodeURIComponent(p); } catch (e) {}
+      p = p.replace(/\//g, '\\');
+      return p;
+    }
+
+    function getFileIcon(path) {
+      const ext = (path.split('.').pop() || '').toLowerCase();
+      if (['wav', 'mp3', 'aac', 'ogg', 'flac', 'm4a'].includes(ext)) return '🎵';
+      if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext)) return '🎬';
+      if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) return '🖼️';
+      if (['prproj', 'aep', 'psd', 'ai'].includes(ext)) return '🎨';
+      if (['json', 'txt', 'md', 'srt', 'xml', 'csv'].includes(ext)) return '📄';
+      return '📁';
+    }
+
+    function renderFileRevealChip(path, label) {
+      const clean = cleanFilePath(path);
+      const fileName = label || clean.split(/[\\/]/).pop() || clean;
+      const icon = getFileIcon(clean);
+      const preview=/\.(?:png|jpe?g|webp|gif)$/i.test(clean)?`<img loading="lazy" alt="Image preview" style="display:block;max-width:100%;max-height:300px;object-fit:contain" src="/agent-chat/file?project_id=${encodeURIComponent(pid || '')}&amp;path=${encodeURIComponent(clean)}" onerror="this.hidden=true;this.style.display='none'">`:'';
+      return `${preview}<span class="cw-file-reveal-chip" data-reveal-path="${encodeURIComponent(clean)}" role="button" tabindex="0" title="Click to open in Windows File Explorer: ${escapeHtml(clean)}"><span class="cw-file-reveal-icon">${icon}</span><span class="cw-file-reveal-name">${escapeHtml(fileName)}</span><span class="cw-file-reveal-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;vertical-align:-1px;"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>Show in Folder</span></span>`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, duration = 2500) {
+      let t = $('cw-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'cw-toast';
+        document.body.appendChild(t);
+      }
+      t.innerHTML = `<span style="font-size:15px;line-height:1;">📂</span><span>${escapeHtml(msg)}</span>`;
+      t.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.remove('show');
+      }, duration);
+    }
+
+    async function revealInExplorer(filePath) {
+      if (!filePath) return;
+      showToast('Opening in File Explorer...');
+      try {
+        const res = await fetch('/agent-chat/reveal', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Ravix-Chat': '1'
+          },
+          body: JSON.stringify({ path: filePath })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          const actionText = data.action === 'selected' ? 'File revealed in Explorer' : 'Folder opened in Explorer';
+          showToast(actionText);
+        } else {
+          showToast('File not found: ' + (data.error || filePath), 3500);
+        }
+      } catch (err) {
+        showToast('Error opening Explorer: ' + err.message, 3000);
+      }
+    }
+
+    // Helper: Safe Markdown with Automatic Local File Detection & Links
+    function renderMarkdown(md) {
+      if (!md) return '';
+
+      const placeholders = [];
+      function stash(content) {
+        const idx = placeholders.length;
+        placeholders.push(content);
+        return '___CW_TOKEN_' + idx + '___';
+      }
+
+      let text = md;
+
+      // 1. Triple-backtick code blocks
+      text = text.replace(/```([\s\S]*?)```/g, (match, code) => {
+        return stash(`<pre class="cw-code-block"><code>${escapeHtml(code.trim())}</code></pre>`);
+      });
+
+      // 2. Inline code: `...`
+      text = text.replace(/`([^`]+)`/g, (match, inner) => {
+        if (isLocalFilePath(inner)) {
+          const clean = cleanFilePath(inner);
+          if(/\.(?:png|jpe?g|gif|webp)$/i.test(clean))return stash(renderFileRevealChip(clean,""));
+          return stash(`<code class="cw-code-pill cw-file-reveal-pill" data-reveal-path="${encodeURIComponent(clean)}" title="Click to reveal in File Explorer: ${escapeHtml(clean)}">📂 ${escapeHtml(clean)}</code>`);
+        }
+        return stash(`<code class="cw-code-pill">${escapeHtml(inner)}</code>`);
+      });
+
+      text=text.replace(/!?\[([^\]]*)\]\(<([A-Za-z]:[\\/][^>]+)>\)/g,(_,label,path)=>stash(renderFileRevealChip(path,label)));
+      // 3. Markdown links: [label](url)
+      text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+        if (isLocalFilePath(url)) {
+          return stash(renderFileRevealChip(url, label));
+        }
+        return stash(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="cw-chat-link">${escapeHtml(label)}</a>`);
+      });
+
+      // 4. Escape remaining raw text
+      let escaped = escapeHtml(text);
+
+      // 5. Bold **...**
+      escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+      // 6. Detect raw Windows file paths in text (e.g. C:\Users\... or file:///C:/...)
+      const rawPathRegex = /(?:file:\/\/\/)?([a-zA-Z]:[\\/][^\s<>"'`]+[^\s<>"'`.,:;!?\)])/g;
+      escaped = escaped.replace(rawPathRegex, (match, fullMatch) => {
+        return stash(renderFileRevealChip(fullMatch, ''));
+      });
+
+      // 7. Restore placeholders safely
+      for (let i = placeholders.length - 1; i >= 0; i--) {
+        escaped = escaped.replace('___CW_TOKEN_' + i + '___', () => placeholders[i]);
+      }
+
+      // 8. Paragraphs & Line breaks
+      const paragraphs = escaped.split(/\n\n+/).filter(Boolean);
+      if (paragraphs.length <= 1) {
+        return paragraphs.join('').replace(/\n/g, '<br>');
+      }
+      return paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+    }
+
+    // Format bytes
+
+    function formatBytes(bytes) {
+
+      if (!bytes || bytes <= 0) return '0 B';
+
+      const k = 1024;
+
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+      return (bytes / Math.pow(k, i)).toFixed(0) + ' ' + sizes[i];
+
+    }
+
+
+
+    // Format time
+
+    function formatTime(d = new Date()) {
+
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+    }
+
+
+
+    // API Wrapper
+
+    async function api(path, data) {
+
+      const opts = data ? {
+
+        method: 'POST',
+
+        headers: {
+
+          'Content-Type': 'application/json',
+
+          'X-Ravix-Chat': '1'
+
+        },
+
+        body: JSON.stringify(data)
+
+      } : {};
+
+      const res = await fetch('/agent-chat/' + path, opts);
+
+      const json = await res.json();
+
+      if (!res.ok) throw new Error(json.error || 'Request failed');
+
+      return json;
+
+    }
+
+
+
+    // Scroll to bottom helper
+
+    function scrollToBottomIfNear() {
+
+      const container = $('messages');
+
+      if (!container) return;
+
+      const isNear = container.scrollHeight - container.scrollTop - container.clientHeight < 160;
+
+      if (isNear) {
+
+        container.scrollTop = container.scrollHeight;
+
+      }
+
+    }
+
+
+
+    function scrollToBottom() {
+
+      const container = $('messages');
+
+      if (container) container.scrollTop = container.scrollHeight;
+
+    }
+
+
+
+    // Error mount
+
+    function showError(err) {
+
+      const mount = $('error-mount');
+
+      if (!err) { mount.replaceChildren(); return; }
+
+      const isCodexLimit = err.includes('usage limit') || err.includes('rate limit') || err.includes('Limit');
+
+      mount.innerHTML = `
+
+        <div class="cw-error-banner" role="alert">
+
+          <span class="cw-error-text">${escapeHtml(err)}${isCodexLimit ? ' &bull; <a href="#" id="err-switch-agy" style="color:#0f5132;font-weight:700;text-decoration:underline;margin-left:4px;">Switch to Antigravity CLI</a>' : ''}</span>
+
+          <button type="button" class="cw-error-dismiss" onclick="showError('')" aria-label="Dismiss">&times;</button>
+
+        </div>
+
+      `;
+
+      if (isCodexLimit) {
+
+        setTimeout(() => {
+
+          const switchBtn = $('err-switch-agy');
+
+          if (switchBtn) {
+
+            switchBtn.onclick = (e) => {
+
+              e.preventDefault();
+
+              $('provider').value = 'antigravity';
+
+              $('provider').dispatchEvent(new Event('change'));
+
+              showError('');
+
+            };
+
+          }
+
+        }, 10);
+
+      }
+
+      scrollToBottomIfNear();
+
+    }
+
+
+
+    // Update Brand Icons in Toolbar
+
+    function updateBrandIcons() {
+
+      const agentKey = $('provider').value;
+
+      const brand = BRANDS[agentKey] || BRANDS.codex;
+
+
+
+      // Agent icon
+
+      $('agent-icon').innerHTML = `<img src="${brand.src}" alt="${brand.name}">`;
+
+
+
+      // Model icon
+
+      const selectedModel = $('model').value;
+
+      if (agentKey === 'antigravity' || (selectedModel && selectedModel.includes('gemini'))) {
+
+        $('model-icon').innerHTML = `<img src="${BRANDS.antigravity.src}" alt="Antigravity">`;
+
+      } else if (agentKey === 'claude') {
+
+        $('model-icon').innerHTML = `<img src="${BRANDS.claude.src}" alt="Claude">`;
+
+      } else {
+
+        $('model-icon').innerHTML = `<img src="${BRANDS.codex.src}" alt="OpenAI">`;
+
+      }
+
+    }
+
+
+
+    // Controls enable / disable logic
+
+    function updateControls() {
+
+      const promptText = $('prompt').value.trim();
+
+      const hasContent = promptText.length > 0 || pendingAttachments.length > 0;
+
+      const canSend = !importingAttachments && !active && !isSubmitting && Boolean(pid) && hasContent;
+
+
+
+      $('send').disabled = !canSend;
+
+      $('stop').disabled = !active;
+
+      $('prompt').disabled = isSubmitting;
+
+      $('provider').disabled = active || isSubmitting;
+
+      $('model').disabled = active || isSubmitting;
+
+      $('effort').disabled = active || isSubmitting;
+
+      $('btn-files').disabled = active || isSubmitting;
+
+      $('btn-path').disabled = active || isSubmitting;
+
+    }
+
+
+
+    // Dynamic Effort selector
+
+    function populateEfforts() {
+
+      const provider = $('provider').value;
+
+      const modelId = $('model').value;
+
+
+
+      let efforts = [];
+
+      if (provider === 'codex') {
+
+        const found = (status?.models || []).find(m => m.id === modelId);
+
+        if (found?.efforts && found.efforts.length) {
+
+          efforts = found.efforts.map(e => typeof e === 'string' ? e : e.effort);
+
+        } else {
+
+          efforts = ['low', 'medium', 'high', 'xhigh'];
+
+        }
+
+      } else if (provider === 'antigravity') {
+
+        efforts = ['low', 'medium', 'high'];
+
+      }
+
+
+
+      const effortSelect = $('effort');
+
+      const prevVal = effortSelect.value;
+
+      effortSelect.replaceChildren(new Option('Provider default', ''));
+
+
+
+      efforts.forEach(lvl => {
+
+        const label = lvl.charAt(0).toUpperCase() + lvl.slice(1);
+
+        effortSelect.append(new Option(label, lvl));
+
+      });
+
+
+
+      if ([...effortSelect.options].some(o => o.value === prevVal)) {
+
+        effortSelect.value = prevVal;
+
+      }
+
+    }
+
+
+
+    // Dynamic Models selector
+
+    async function populateModels() {
+
+      const provider = $('provider').value;
+
+      const modelSelect = $('model');
+
+      const prevModel = modelSelect.value;
+
+
+
+      modelSelect.replaceChildren(new Option(provider === 'antigravity' ? 'Gemini 3.8 Flash (Low) • default' : 'Provider default', provider === 'antigravity' ? 'gemini-3.8-flash-low' : ''));
+
+
+
+      let list = [];
+
+      if (provider === 'codex') {
+
+        list = status?.models || [];
+
+      } else if (provider === 'antigravity') {
+
+        try {
+
+          const res = agyModels || await api('models?provider=antigravity');
+
+          if ($('provider').value !== 'antigravity') return;
+
+          agyModels = res.models?.length ? res : null;
+
+          list = res.models || [];
+
+        } catch (e) {
+
+          // Fallback gracefully
+
+        }
+
+      }
+
+
+
+      list.forEach(m => {
+
+        if (provider === 'antigravity' && m.id === 'gemini-3.8-flash-low') return;
+
+        const name = m.name || m.id;
+
+        const opt = new Option(name, m.id);
+
+        modelSelect.append(opt);
+
+      });
+
+
+
+      if (provider === 'antigravity') {
+
+        modelSelect.value = 'gemini-3.8-flash-low';
+
+      } else if ([...modelSelect.options].some(o => o.value === prevModel)) {
+
+        modelSelect.value = prevModel;
+
+      }
+
+
+
+      updateBrandIcons();
+
+      populateEfforts();
+
+      updateControls();
+
+    }
+
+
+
+    // Render pending attachments in composer
+
+    function renderPendingAttachments() {
+
+      const container = $('pending-files');
+
+      container.replaceChildren();
+
+
+
+      pendingAttachments.forEach((file, idx) => {
+
+        const item = document.createElement('div');
+
+        item.className = 'cw-pending-item';
+
+        item.innerHTML = `
+
+          <span>${escapeHtml(file.name)}</span>
+
+          <button type="button" aria-label="Remove attachment">&times;</button>
+
+        `;
+
+        item.querySelector('button').onclick = () => {
+
+          pendingAttachments.splice(idx, 1);
+
+          renderPendingAttachments();
+
+          updateControls();
+
+        };
+
+        container.append(item);
+
+      });
+
+      updateControls();
+
+    }
+
+
+
+    // System card helper (only when real system status is received)
+
+    function ensureSystemCard() {
+
+      // No fake/mock system card injected
+
+    }
+
+
+
+    // Render Conversation Feed
+
+    function renderFeed() {
+
+      ensureSystemCard();
+
+      const mount = $('feed-mount');
+
+      mount.replaceChildren();
+
+
+
+      messages.forEach(msg => {
+
+        const isUser = msg.role === 'user';
+
+        const isSystem = msg.role === 'system';
+
+        const agentKey = msg.agentId || $('provider').value;
+
+        const brand = BRANDS[agentKey] || BRANDS.codex;
+
+
+
+        const article = document.createElement('article');
+
+        article.className = 'cw-message' + (isUser ? ' cw-message--user' : isSystem ? ' cw-message--system' : ' cw-message--assistant');
+
+
+
+        // Avatar
+
+        const userProfile = getUserProfile();
+
+        let avatarHtml = '';
+
+        if (isUser) {
+
+          if (userProfile.avatar) {
+
+            avatarHtml = `<img class="cw-avatar cw-avatar--user" src="${escapeHtml(userProfile.avatar)}" alt="${escapeHtml(userProfile.name || 'User')}" style="object-fit:cover;border-radius:50%;width:32px;height:32px;border:1px solid #c2e2d3;">`;
+
+          } else {
+
+            const inits = userProfile.initials || computeInitials(userProfile.name) || msg.initials || 'JS';
+
+            avatarHtml = `<span class="cw-avatar cw-avatar--user">${escapeHtml(inits)}</span>`;
+
+          }
+
+        } else if (isSystem) {
+
+          avatarHtml = `
+
+            <span class="cw-avatar cw-avatar--agent">
+
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#00976b"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg>
+
+            </span>
+
+          `;
+
+        } else {
+
+          avatarHtml = `<span class="cw-avatar cw-avatar--${agentKey}"><img src="${brand.src}" alt="${brand.name}"></span>`;
+
+        }
+
+
+
+        // Action icons for assistant
+
+        let actionsHtml = '';
+
+        const isLastAssistant = !isUser && !isSystem && (msg === messages.filter(m => m.role === 'assistant').pop());
+
+        if (!isUser && !isSystem && isLastAssistant) {
+
+          actionsHtml = `
+
+            <div class="cw-message-actions">
+
+              <button type="button" class="cw-action-btn btn-copy" aria-label="Copy message" title="Copy message">
+
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 9h11v12H9Z M15 9V3H3v12h6"/></svg>
+
+              </button>
+
+              <button type="button" class="cw-action-btn btn-like" aria-label="Good response" title="Helpful response">
+
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 10v11H3V10Z M7 10l5-8 2 1v6h6l1 2-3 10H7"/></svg>
+
+              </button>
+
+              <button type="button" class="cw-action-btn btn-dislike" aria-label="Bad response" title="Unhelpful response">
+
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 14V3H3v11Z M7 14l5 8 2-1v-6h6l1-2-3-10H7"/></svg>
+
+              </button>
+
+              <button type="button" class="cw-action-btn btn-more" aria-label="More" title="More options">
+
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+
+              </button>
+
+            </div>
+
+          `;
+
+        }
+
+
+
+        // Attachments
+
+        let attachmentsHtml = '';
+
+        if (msg.attachments && msg.attachments.length) {
+
+          attachmentsHtml = msg.attachments.map(att => {
+
+            const fileName = typeof att === 'string' ? att.split(/[\\/]/).pop() : att.name;
+
+            const filePath = typeof att === 'string' ? att : att.path;
+
+            const ext = fileName.split('.').pop()?.toUpperCase() || 'FILE';
+
+            const isImg = /^(jpg|jpeg|png|webp|gif)$/i.test(ext);
+
+            const preview = att.previewUrl || (isImg && filePath ? ('/agent-chat/file?path=' + encodeURIComponent(filePath)) : null);
+
+            const meta = att.meta || (ext + (att.size ? ' • ' + formatBytes(att.size) : ' • 239 KB'));
+
+
+
+            // Format bold for segment like "Cornell 7"
+
+            let formattedName = escapeHtml(fileName);
+
+            formattedName = formattedName.replace(/(Cornell\s*7)/gi, '<strong>$1</strong>');
+
+
+
+            return `
+
+              <div class="cw-attachment-card" data-reveal-path="${encodeURIComponent(filePath || fileName)}" style="cursor:pointer;" title="Click to show in File Explorer: ${escapeHtml(filePath || fileName)}">
+
+                ${preview ? `<img class="cw-attachment-thumb" src="${preview}" alt="">` : `<span class="cw-attachment-thumb" style="display:grid;place-items:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 17 8-8a3 3 0 0 0-4-4L4 14a5 5 0 0 0 7 7l9-9 M7 15l8-8"/></svg></span>`}
+
+                <div class="cw-attachment-info">
+
+                  <span class="cw-attachment-name" title="${escapeHtml(fileName)}">${formattedName}</span>
+
+                  <span class="cw-attachment-meta">${escapeHtml(meta)} &bull; <span style="color:#00865c;font-weight:600;">📂 Show in Folder</span></span>
+
+                </div>
+
+                <button type="button" class="cw-attachment-remove" aria-label="Remove" title="Remove attachment">
+
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12 M18 6 6 18"/></svg>
+
+                </button>
+
+              </div>
+
+            `;
+
+          }).join('');
+
+        }
+
+
+
+        // Body content
+
+        let bodyHtml = '';
+
+        if (msg.role === 'approval' && msg.approval) {
+
+          const appr = msg.approval;
+
+          bodyHtml = `
+
+            <div class="cw-approval-card" id="card_${escapeHtml(appr.id)}">
+
+              <div class="cw-approval-header">
+
+                <span class="cw-approval-badge">⚡ Action Approval Required</span>
+
+                <span class="cw-approval-time">${escapeHtml(msg.time || '')}</span>
+
+              </div>
+
+              <div class="cw-approval-body">${escapeHtml(appr.summary)}</div>
+
+              ${appr.status === 'pending' ? `
+
+                <div class="cw-approval-actions">
+
+                  <button type="button" class="cw-btn-approve" onclick="resolveApproval('${escapeHtml(appr.id)}', 'approve')">Approve</button>
+
+                  <button type="button" class="cw-btn-reject" onclick="resolveApproval('${escapeHtml(appr.id)}', 'reject')">Reject</button>
+
+                </div>
+
+              ` : `
+
+                <div class="cw-approval-resolved cw-approval-resolved--${escapeHtml(appr.status)}">
+
+                  ${appr.status === 'approved' ? '✓ Approved' : '✗ Rejected'}
+
+                </div>
+
+              `}
+
+            </div>
+
+          `;
+
+        } else if (isSystem) {
+
+          bodyHtml = `
+
+            ${(msg.cards || []).map(card => {
+
+              if (card.type === 'spinner') {
+
+                return `
+
+                  <div class="cw-status-card">
+
+                    <span class="cw-run-spinner"></span>
+
+                    <span>${escapeHtml(card.text)}</span>
+
+                  </div>
+
+                `;
+
+              } else {
+
+                return `
+
+                  <div class="cw-status-card">
+
+                    <span class="cw-status-badge">
+
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+
+                    </span>
+
+                    <span>${renderMarkdown(card.text)}</span>
+
+                  </div>
+
+                `;
+
+              }
+
+            }).join('')}
+
+          `;
+
+        } else {
+
+          let activitiesHtml = '';
+
+          if (msg.activities && msg.activities.length) {
+
+            activitiesHtml = `
+
+              <div class="cw-activities-list">
+
+                ${msg.activities.map(act => `<div class="cw-activity-item"><span class="cw-activity-icon">⚡</span><span>${escapeHtml(act)}</span></div>`).join('')}
+
+              </div>
+
+            `;
+
+          }
+
+          bodyHtml = `
+
+            ${activitiesHtml}
+
+            <div class="cw-bubble">
+
+              ${renderMarkdown(msg.content)}
+
+            </div>
+
+            ${attachmentsHtml}
+
+          `;
+
+        }
+
+
+
+        article.innerHTML = `
+
+          ${avatarHtml}
+
+          <div class="cw-message-body">
+
+            <div class="cw-message-header">
+
+              <strong class="cw-message-name">${isUser ? escapeHtml(userProfile.name || 'You') : isSystem ? 'Agent' : 'Assistant'}</strong>
+
+              <span class="cw-message-time">${escapeHtml(msg.time || '')}</span>
+
+              ${actionsHtml}
+
+            </div>
+
+            ${bodyHtml}
+
+          </div>
+
+        `;
+
+
+
+        // Wire actions
+
+        const copyBtn = article.querySelector('.btn-copy');
+
+        if (copyBtn) {
+
+          copyBtn.onclick = async () => {
+
+            try {
+
+              await navigator.clipboard.writeText(msg.content);
+
+              copyBtn.title = 'Copied!';
+
+              setTimeout(() => { copyBtn.title = 'Copy message'; }, 1500);
+
+            } catch (err) {}
+
+          };
+
+        }
+
+        const likeBtn = article.querySelector('.btn-like');
+
+        const dislikeBtn = article.querySelector('.btn-dislike');
+
+        if (likeBtn && dislikeBtn) {
+
+          likeBtn.onclick = () => { likeBtn.classList.toggle('active'); dislikeBtn.classList.remove('active'); };
+
+          dislikeBtn.onclick = () => { dislikeBtn.classList.toggle('active'); likeBtn.classList.remove('active'); };
+
+        }
+
+
+
+        mount.append(article);
+
+      });
+
+
+
+      
+      // Live streaming / thinking indicator
+      if (active) {
+        const lastMsg = messages[messages.length - 1];
+        if (!lastMsg || lastMsg.role === 'user' || (lastMsg.role === 'assistant' && !lastMsg.content)) {
+          const streamArticle = document.createElement('article');
+          streamArticle.className = 'cw-message cw-message--assistant cw-message--streaming';
+          const agentKey = $('provider').value;
+          const brand = BRANDS[agentKey] || BRANDS.codex;
+          streamArticle.innerHTML = `
+            <img class="cw-avatar cw-avatar--assistant" src="${brand.src}" alt="${brand.name}">
+            <div class="cw-message-body">
+              <div class="cw-message-header">
+                <strong class="cw-message-name">${$('provider').selectedOptions[0]?.text || 'Assistant'}</strong>
+                <span class="cw-message-time">${formatTime()}</span>
+              </div>
+              <div class="cw-bubble cw-bubble--streaming" style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f0f5f2;border:1px solid #dbe6e0;border-radius:12px;">
+                <span class="cw-typing-dots" style="display:inline-flex;gap:4px;align-items:center;">
+                  <span style="width:6px;height:6px;border-radius:50%;background:#00865c;display:inline-block;animation:cwBounce 1.4s infinite ease-in-out both;animation-delay:-0.32s;"></span>
+                  <span style="width:6px;height:6px;border-radius:50%;background:#00865c;display:inline-block;animation:cwBounce 1.4s infinite ease-in-out both;animation-delay:-0.16s;"></span>
+                  <span style="width:6px;height:6px;border-radius:50%;background:#00865c;display:inline-block;animation:cwBounce 1.4s infinite ease-in-out both;"></span>
+                </span>
+                <span style="font-size:12px;color:#4a5b53;font-style:italic;">Thinking & generating...</span>
+              </div>
+            </div>
+          `;
+          mount.append(streamArticle);
+        }
+      }
+
+      scrollToBottomIfNear();
+
+    }
+
+
+
+    // Process event lines
+
+    const chunks = new Map(); let pendingDeltaPaint=false; function paintDeltas(){if(pendingDeltaPaint)return;pendingDeltaPaint=true;requestAnimationFrame(()=>{pendingDeltaPaint=false;renderFeed()})}
+
+
+
+    function handleEventLine(line) {
+
+      let e;
+
+      try { e = JSON.parse(line); } catch { return; }
+
+
+
+      const currentAgent = $('provider').value;
+
+
+
+      if (e.type === 'ravix.user') {
+
+        showError('');
+
+        const txt = e.text || '';
+
+        const exists = messages.some(m => m.role === 'user' && (m.run === e.run || (m.content === txt && Math.abs((m.rawTime || 0) - (e.timestamp ? new Date(e.timestamp).getTime() : 0)) < 4000)));
+
+        if (!exists) {
+
+          messages.push({
+
+            id: e.run || crypto.randomUUID(),
+
+            role: 'user',
+
+            initials: 'JS',
+
+            time: formatTime(e.timestamp ? new Date(e.timestamp) : new Date()),
+
+            rawTime: e.timestamp ? new Date(e.timestamp).getTime() : Date.now(),
+
+            content: txt,
+
+            attachments: (e.attachments || []).map(p => ({
+
+              name: String(p).split(/[\\/]/).pop(),
+
+              path: p
+
+            }))
+
+          });
+
+          renderFeed();
+
+        }
+
+      } else if (e.type === 'ravix.activity') {
+
+        let last = messages[messages.length - 1];
+
+        if (!last || last.role !== 'assistant') {
+
+          last = {
+
+            id: crypto.randomUUID(),
+
+            role: 'assistant',
+
+            agentId: currentAgent,
+
+            time: formatTime(),
+
+            content: '',
+
+            activities: []
+
+          };
+
+          messages.push(last);
+
+        }
+
+        last.activities = last.activities || [];
+
+        if (!last.activities.includes(e.message)) {
+
+          last.activities.push(e.message);
+
+        }
+
+        renderFeed();
+
+      } else if (e.type === 'ravix.approval') {
+
+        let exists = messages.some(m => m.role === 'approval' && m.approval?.id === e.id);
+
+        if (!exists) {
+
+          messages.push({
+
+            id: e.id || crypto.randomUUID(),
+
+            role: 'approval',
+
+            agentId: currentAgent,
+
+            time: formatTime(),
+
+            approval: {
+
+              id: e.id,
+
+              call_id: e.call_id,
+
+              title: e.title || 'Tool Approval Required',
+
+              summary: e.description || e.method || 'An action requires your confirmation.',
+
+              status: 'pending'
+
+            }
+
+          });
+
+          renderFeed();
+
+        }
+
+      } else if (e.type === 'ravix.approval_resolved') {
+
+        const found = messages.find(m => m.role === 'approval' && m.approval?.id === e.id);
+
+        if (found) {
+
+          found.approval.status = e.decision || 'approved';
+
+          renderFeed();
+
+        }
+
+      } else if (e.type === 'ravix.delta') {
+
+        let msg = e.item_id ? chunks.get(e.item_id) : null;
+
+        if (!msg) {
+
+          const last = messages[messages.length - 1];
+
+          if (last && last.role === 'assistant') {
+
+            msg = last;
+
+          } else {
+
+            msg = {
+
+              id: e.item_id || crypto.randomUUID(),
+
+              role: 'assistant',
+
+              agentId: currentAgent,
+
+              time: formatTime(),
+
+              content: ''
+
+            };
+
+            messages.push(msg);
+
+          }
+
+          if (e.item_id) chunks.set(e.item_id, msg);
+
+        }
+
+        msg.content = (msg.content || '') + (e.text || '');
+
+        paintDeltas();
+
+      } else if (e.type === 'ravix.agent' || (e.type === 'item.completed' && e.item?.type === 'agent_message')) {
+
+        showError('');
+
+        const text = e.text || e.item?.text || '';
+
+        const itemId = e.item?.id;
+
+        if (!text) return;
+
+
+
+        let existing = itemId ? chunks.get(itemId) : null;
+
+        if (!existing) {
+
+          const last = messages[messages.length - 1];
+
+          if (last && last.role === 'assistant') {
+
+            if (!last.content) {
+
+              last.content = text;
+
+            } else if (!last.content.includes(text)) {
+
+              last.content = last.content + '\n\n' + text;
+
+            }
+
+          } else {
+
+            messages.push({
+
+              id: itemId || crypto.randomUUID(),
+
+              role: 'assistant',
+
+              agentId: currentAgent,
+
+              time: formatTime(),
+
+              content: text
+
+            });
+
+          }
+
+        }
+
+        renderFeed();
+
+      } else if (e.type === 'ravix.state') {
+
+        active = e.state === 'running';
+
+        if (e.state === 'completed' || e.state === 'stopped') {
+
+          isSubmitting = false;
+
+          const lastMsg = messages[messages.length - 1];
+
+          if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content) {
+
+            showError('');
+
+          }
+
+        }
+
+        updateControls();
+
+      } else if (e.type === 'error' || e.type === 'turn.failed') {
+
+        isSubmitting = false;
+
+        const lastMsg = messages[messages.length - 1];
+
+        const msgText = e.message || e.error?.message || '';
+
+        const isTransientStreamErr = msgText.includes('wsasend') || msgText.includes('streamGenerateContent');
+
+        if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content && isTransientStreamErr) {
+
+          // Assistant generated full answer; stream ended afterward. Do not paint red error over valid answer.
+
+        } else {
+
+          showError(msgText || 'Turn failed');
+
+        }
+
+        updateControls();
+
+      }
+
+    }
+
+
+
+    // Polling events from server
+
+    async function poll() {
+
+      if (polling || !pid) return;
+
+      polling = true;
+
+      const token = epoch;
+
+      try {
+
+        const res = await api('events?project_id=' + encodeURIComponent(pid) + '&provider=' + encodeURIComponent($('provider').value) + '&cursor=' + cursor + '&wait=1');
+
+        if (token !== epoch) return;
+
+        cursor = res.cursor;
+
+        run = res.run;
+
+        active = res.state === 'running';
+
+        (res.lines || []).forEach(handleEventLine);
+
+        ensureSystemCard();
+
+        updateControls();
+
+        if (active) {
+
+          setTimeout(poll, 60);
+
+        }
+
+      } catch (e) {
+
+        // Suppress transient poll blips
+
+      } finally {
+
+        polling = false;
+
+      }
+
+    }
+
+
+
+    function updateCliStatusBar(providers) {
+
+      if (!providers || !providers.length) return;
+
+      const currentProvider = $('provider').value;
+
+      providers.forEach(p => {
+
+        const pill = $('cli-pill-' + p.id);
+
+        const stateEl = $('cli-state-' + p.id);
+
+        const dotEl = $('cli-dot-' + p.id);
+
+        if (pill && stateEl && dotEl) {
+
+          stateEl.textContent = p.detail || (p.live ? 'Live' : (p.status === 'signed_in' ? 'Live' : 'Sign-in'));
+
+          const isLimit = p.status === 'rate_limited' || (p.detail && p.detail.includes('Limit'));
+
+          dotEl.className = 'cw-cli-dot ' + (p.live ? 'cw-cli-dot--green' : (isLimit ? 'cw-cli-dot--amber' : (p.status === 'signed_in' ? 'cw-cli-dot--green' : 'cw-cli-dot--gray')));
+
+          pill.classList.toggle('is-active', p.id === currentProvider);
+
+        }
+
+      });
+
+    }
+
+
+
+    // Refresh state
+
+    async function refresh() {
+
+      try {
+
+        status = await api('status');
+
+        $('provider').value = status.provider || 'antigravity';
+
+        pid = status.project_id || '';
+
+
+
+        // Load project selector
+
+        const projSelect = $('project-select');
+
+        projSelect.replaceChildren(new Option('Select project...', ''));
+
+        if (status.projects && status.projects.length) {
+
+          projectsList = status.projects;
+
+        } else {
+
+          projectsList = [{ id: '11b02ce1d29945f78372c233f0f33a7b', name: 'hello sir - Vox Explainer' }];
+
+        }
+
+        projectsList.forEach(p => {
+
+          projSelect.append(new Option(p.name || p.id, p.id));
+
+        });
+
+        if (pid) projSelect.value = pid;
+
+        else if (projectsList.length) {
+
+          pid = projectsList[0].id;
+
+          projSelect.value = pid;
+
+        }
+
+
+
+        await populateModels();
+
+        messages = [];
+
+        chunks.clear();
+
+        cursor = 0;
+
+        inTestTurn = false;
+
+        epoch++;
+
+        showError('');
+
+        updateCliStatusBar(status?.providers);
+
+        await poll();
+
+        scrollToBottom();
+
+      } catch (e) {
+
+        showError(e.message);
+
+      }
+
+    }
+
+
+
+    // Handle File Attachments
+
+    async function uploadAttachment(file, project, batch, relative){
+      const query=new URLSearchParams({project_id:project,name:file.name});
+      if(batch){query.set('batch',batch);query.set('relative',relative);}
+      const response=await fetch('/agent-chat/upload?'+query,{method:'POST',headers:{'X-Ravix-Chat':'1'},body:file});
+      const result=await response.json();
+      if(!response.ok||!result.ok)throw Error(result.error||'Upload failed');
+      return result;
+    }
+    async function* directoryFiles(entry, prefix){
+      if(entry.isFile){
+        const file=await new Promise((ok,fail)=>entry.file(ok,fail));
+        yield {file,relative:prefix+entry.name};return;
+      }
+      const reader=entry.createReader();
+      while(true){
+        const children=await new Promise((ok,fail)=>reader.readEntries(ok,fail));
+        if(!children.length)return;
+        for(const child of children)yield* directoryFiles(child,prefix+entry.name+'/');
+      }
+    }
+    async function attachDropped(items){
+      if(importingAttachments||active||isSubmitting)return;
+      if(!pid){showError('Select a chat project first.');return;}
+      const project=pid, selection=epoch;
+      importingAttachments=true;updateControls();
+      try{
+        for(const item of items){
+          if(pendingAttachments.length>=20)throw Error('Attach up to 20 files or folders per message.');
+          if(project!==pid||selection!==epoch)throw Error('Project changed during attachment.');
+          let path,size=0,name=item.name;
+          if(item.isDirectory){
+            const batch=crypto.randomUUID().replace(/-/g,'');let count=0;
+            for await(const {file,relative} of directoryFiles(item,'')){
+              if(project!==pid||selection!==epoch)throw Error('Project changed during attachment.');
+              $('attach-progress').textContent=name+' · '+(++count)+' files';
+              const result=await uploadAttachment(file,project,batch,relative);
+              path=result.folder;size+=file.size;
+            }
+            if(!path)throw Error('For an empty directory, use Folder to attach its original path.');
+          }else{
+            const file=item.isFile?await new Promise((ok,fail)=>item.file(ok,fail)):item;
+            $('attach-progress').textContent='Attaching '+name;
+            const result=await uploadAttachment(file,project);path=result.path;size=file.size;
+          }
+          if(project!==pid||selection!==epoch)throw Error('Project changed during attachment.');
+          pendingAttachments.push({name,path,size,previewUrl:/\.(png|jpe?g|gif|webp)$/i.test(name)?'/agent-chat/file?path='+encodeURIComponent(path):null});
+          renderPendingAttachments();
+        }
+      }catch(error){showError(error.message);}
+      finally{importingAttachments=false;$('attach-progress').textContent='';updateControls();}
+    }
+    function handleIncomingFiles(files){return attachDropped(Array.from(files||[]));}
+    // Attach local absolute path
+
+    function attachLocalPath(rawPath) {
+      if(pendingAttachments.length>=20){showError('Maximum 20 attachments per message');return;}
+
+      const clean = (rawPath || '').trim().replace(/^"|"$/g, '');
+
+      if (!clean) return;
+
+      const fileName = clean.split(/[\\/]/).pop();
+
+      const ext = fileName.split('.').pop()?.toLowerCase();
+
+      const isImg = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
+
+
+
+      pendingAttachments.push({
+
+        name: fileName,
+
+        path: clean,
+
+        previewUrl: isImg ? ('/agent-chat/file?path=' + encodeURIComponent(clean)) : null
+
+      });
+
+      renderPendingAttachments();
+
+    }
+
+
+
+    // Resolve Approval
+
+    window.resolveApproval = async function(id, decision) {
+
+      if (!pid) return;
+
+      try {
+
+        const resultPayload = decision === 'approve' ? { action: 'accept', content: {} } : { action: 'reject' };
+
+        await api('approve', {
+
+          project_id: pid,
+
+          run: run,
+
+          id: id,
+
+          result: resultPayload
+
+        });
+
+        const found = messages.find(m => m.role === 'approval' && m.approval?.id === id);
+
+        if (found) {
+
+          found.approval.status = decision === 'approve' ? 'approved' : 'rejected';
+
+          renderFeed();
+
+        }
+
+      } catch (e) {
+
+        showError('Approval error: ' + e.message);
+
+      }
+
+    };
+
+
+
+    // Send Message
+
+    async function sendMessage() {
+
+      if (importingAttachments || isSubmitting || active) return;
+
+
+
+      const promptInput = $('prompt');
+
+      const text = promptInput.value.trim();
+
+      const atts = pendingAttachments.map(a => a.path);
+
+
+
+      if (!text && !atts.length) return;
+
+      if (!pid) {
+
+        if (projectsList && projectsList.length) {
+
+          pid = projectsList[0].id;
+
+          const ps = $('project-select');
+
+          if (ps) ps.value = pid;
+
+        } else {
+
+          pid = '11b02ce1d29945f78372c233f0f33a7b';
+
+        }
+
+      }
+
+
+
+      const isSamePayload = lastSubmittedPayload &&
+
+        lastSubmittedPayload.text === text &&
+
+        JSON.stringify(lastSubmittedPayload.atts) === JSON.stringify(atts);
+
+
+
+      if (!currentRequestId || !isSamePayload) {
+
+        currentRequestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+
+        lastSubmittedPayload = { text, atts: [...atts] };
+
+      }
+
+
+
+      isSubmitting = true;
+
+      updateControls();
+
+      showError('');
+
+
+
+      try {
+
+        active = true;
+
+        updateControls();
+
+        renderFeed();
+
+        scrollToBottom();
+
+        await api('send', {
+
+          request_id: currentRequestId,
+
+          project_id: pid,
+
+          provider: $('provider').value,
+
+          model: $('model').value,
+
+          effort: $('effort').value,
+
+          message: text,
+
+          attachments: atts
+
+        });
+
+
+
+        if (promptInput.value === text) {
+
+          promptInput.value = '';
+
+        }
+
+        pendingAttachments = [];
+
+        renderPendingAttachments();
+
+        currentRequestId = null;
+
+        lastSubmittedPayload = null;
+
+
+
+        await poll();
+
+        scrollToBottom();
+
+      } catch (e) {
+
+        showError(e.message + ' — Message text preserved. Check connection.');
+
+      } finally {
+
+        isSubmitting = false;
+
+        updateControls();
+
+      }
+
+    }
+
+
+
+    // Stop Generation
+
+    async function stopGeneration() {
+
+      if (!pid) return;
+
+      try {
+
+        await api('stop', { project_id: pid, run });
+
+        active = false;
+
+        updateControls();
+
+        await poll();
+
+      } catch (e) {
+
+        showError(e.message);
+
+      }
+
+    }
+
+
+
+    // Clear Conversation
+
+    async function clearConversation() {
+
+      if (!pid) return;
+
+      if (!confirm('Clear all conversation messages for this project and agent?')) return;
+
+      try {
+
+        await api('clear', { project_id: pid, provider: $('provider').value });
+
+        messages = [];
+
+        chunks.clear();
+
+        cursor = 0;
+
+        inTestTurn = false;
+
+        showError('');
+
+        renderFeed();
+
+        updateControls();
+
+      } catch (e) {
+
+        showError(e.message);
+
+      }
+
+    }
+
+
+
+    // Wire Event Listeners
+
+    window.addEventListener('DOMContentLoaded', () => {
+
+      // Global click delegation for file reveals in File Explorer
+      document.addEventListener('click', (ev) => {
+        const chip = ev.target.closest('[data-reveal-path]');
+        if (chip) {
+          if (ev.target.closest('.cw-attachment-remove')) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const p = chip.getAttribute('data-reveal-path');
+          if (p) {
+            revealInExplorer(decodeURIComponent(p));
+          }
+          return;
+        }
+
+        const anchor = ev.target.closest('a');
+        if (anchor && anchor.href) {
+          const href = anchor.getAttribute('href') || anchor.href;
+          if (href.startsWith('file:///') || href.startsWith('file://') || /^[a-zA-Z]:[\\/]/.test(href)) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            revealInExplorer(href);
+            return;
+          }
+        }
+      });
+
+
+      // Input handlers
+
+      const promptEl = $('prompt');
+
+      promptEl.addEventListener('input', updateControls);
+
+      promptEl.addEventListener('compositionstart', () => { isComposing = true; });
+
+      promptEl.addEventListener('compositionend', () => { isComposing = false; updateControls(); });
+
+      promptEl.addEventListener('keydown', e => {
+
+        if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
+
+          e.preventDefault();
+
+          if (!$('send').disabled) sendMessage();
+
+        }
+
+      });
+
+
+
+      $('composer-form').addEventListener('submit', e => {
+
+        e.preventDefault();
+
+        if (!$('send').disabled) sendMessage();
+
+      });
+
+
+
+      $('stop').addEventListener('click', stopGeneration);
+
+      $('refresh').addEventListener('click', refresh);
+
+      $('delete').addEventListener('click', clearConversation);
+
+
+
+      // CLI live pills click to switch provider
+
+      document.querySelectorAll('.cw-cli-pill').forEach(btn => {
+
+        btn.addEventListener('click', () => {
+
+          const prov = btn.getAttribute('data-provider');
+
+          if (prov && $('provider').value !== prov) {
+
+            $('provider').value = prov;
+
+            $('provider').dispatchEvent(new Event('change'));
+
+          }
+
+        });
+
+      });
+
+
+
+      // Select change handlers
+
+      $('provider').addEventListener('change', async () => {
+
+        updateBrandIcons();
+
+        if (status?.providers) updateCliStatusBar(status.providers);
+
+        await populateModels();
+
+        cursor = 0;
+
+        messages = [];
+
+        chunks.clear();
+
+        inTestTurn = false;
+
+        epoch++;
+
+        await poll();
+
+        scrollToBottom();
+
+      });
+
+
+
+      $('model').addEventListener('change', () => {
+
+        updateBrandIcons();
+
+        populateEfforts();
+
+      });
+
+
+
+      $('project-select').addEventListener('change', async e => {
+
+        pid = e.target.value;
+        window.parent.postMessage({type:'ravix-project-chosen',id:pid,name:e.target.selectedOptions[0]?.textContent},location.origin);
+
+        cursor = 0;
+
+        messages = [];
+
+        chunks.clear();
+
+        inTestTurn = false;
+
+        epoch++;
+
+        showError('');
+
+        await poll();
+
+        scrollToBottom();
+
+      });
+
+
+
+      // File attachment buttons
+
+      const filePicker = $('file-picker');
+      $('btn-folder').onclick=async()=>{
+        if(active||isSubmitting||importingAttachments)return;
+        if(!pid){showError('Select a chat project first.');return;}
+        const project=pid;
+        try{
+          const r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'browse',kind:'folder'})}).then(r=>r.json());
+          if(!r.ok)throw Error(r.error||'Folder picker failed');
+          if(r.paths?.[0]&&project===pid)attachLocalPath(r.paths[0]);
+        }catch(e){showError(e.message);}
+      };
+      const filesDragged=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+      document.addEventListener('dragover',e=>{
+        if(!filesDragged(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+        $('composer-form').style.outline='2px solid #438663';
+      });
+      document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('composer-form').style.outline='';});
+      document.addEventListener('drop',e=>{
+        if(!filesDragged(e))return;e.preventDefault();$('composer-form').style.outline='';
+        const dt=e.dataTransfer;
+        const items=Array.from(dt.items||[]).filter(i=>i.kind==='file').map(i=>i.webkitGetAsEntry?.()||i.getAsFile()).filter(Boolean);
+        void attachDropped(items.length?items:Array.from(dt.files));
+      });
+
+
+      $('btn-files').addEventListener('click', () => filePicker.click());
+
+      filePicker.addEventListener('change', e => {
+
+        handleIncomingFiles(e.target.files);
+
+        filePicker.value = '';
+
+      });
+
+
+
+      // Path dialog
+
+      const pathDialog = $('path-dialog');
+
+      $('btn-path').addEventListener('click', () => {
+
+        pathDialog.hidden = false;
+
+        $('path-input').focus();
+
+      });
+
+
+
+      $('path-cancel').addEventListener('click', () => {
+
+        pathDialog.hidden = true;
+
+        $('path-input').value = '';
+
+      });
+
+
+
+      $('path-ok').addEventListener('click', () => {
+
+        const val = $('path-input').value;
+
+        pathDialog.hidden = true;
+
+        $('path-input').value = '';
+
+        if (val) attachLocalPath(val);
+
+      });
+
+
+
+      pathDialog.addEventListener('click', e => {
+
+        if (e.target === pathDialog) {
+
+          pathDialog.hidden = true;
+
+          $('path-input').value = '';
+
+        }
+
+      });
+
+
+
+      // Window project synchronization & Prompt Injection
+
+      window.addEventListener('message', async ev => {
+
+        if (ev.origin !== location.origin) return;
+
+        if (ev.data?.type === 'ravix-project') {
+
+          const newId = ev.data.id;
+
+          if (newId && newId !== pid && newId !== 'current-sequence' && /^[a-f0-9]{32}$/i.test(newId)) {
+
+            pid = newId;
+
+            const ps = $('project-select');
+
+            if (ps) ps.value = pid;
+
+            cursor = 0;
+
+            messages = [];
+
+            chunks.clear();
+
+            inTestTurn = false;
+
+            epoch++;
+
+            await poll();
+
+            scrollToBottom();
+
+          }
+
+        } else if (ev.data?.type === 'ravix-user-prompt') {
+
+          const promptInput = $('prompt');
+
+          if (promptInput && ev.data.text) {
+
+            promptInput.value = ev.data.text;
+
+            autoResize();
+
+            promptInput.focus();
+
+            if (ev.data.autoSend) {
+
+              setTimeout(() => {
+
+                const sendBtn = $('send');
+
+                if (sendBtn && !sendBtn.disabled) sendBtn.click();
+
+                else sendMessage();
+
+              }, 250);
+
+            }
+
+          }
+
+        }
+
+      });
+
+
+
+      // Background poll timer
+
+      setInterval(() => {
+
+        if (pid) poll();
+
+      }, 1000);
+
+
+
+      // Wire User Profile Modal
+
+      let pendingChatAvatar = undefined;
+
+      const profBtn = $('btn-user-profile');
+
+      const profDialog = $('profile-dialog');
+
+      const profCancel = $('profile-dialog-cancel');
+
+      const profSave = $('profile-dialog-save');
+
+      const profPicInput = $('chatProfilePicInput');
+
+      const profChooseBtn = $('btnChooseChatPic');
+
+      const profRemoveBtn = $('btnRemoveChatPic');
+
+      const profNameInput = $('chatProfileNameInput');
+
+      const profInitInput = $('chatProfileInitialsInput');
+
+      const profAvatarWrap = $('chatProfileAvatarWrap');
+
+      const profAvatarImg = $('chatProfileAvatarImg');
+
+      const profAvatarTxt = $('chatProfileAvatarText');
+
+
+
+      function syncProfileUI(prof) {
+
+        if (!prof) prof = getUserProfile();
+
+        if (prof.avatar) {
+
+          profAvatarImg.src = prof.avatar;
+
+          profAvatarImg.style.display = 'block';
+
+          profAvatarTxt.style.display = 'none';
+
+        } else {
+
+          profAvatarImg.style.display = 'none';
+
+          profAvatarTxt.style.display = 'block';
+
+          profAvatarTxt.textContent = (prof.initials || computeInitials(prof.name) || 'JS').slice(0, 2).toUpperCase();
+
+        }
+
+        profNameInput.value = prof.name || 'You';
+
+        profInitInput.value = prof.initials || computeInitials(prof.name) || 'JS';
+
+      }
+
+
+
+      if (profBtn) {
+
+        profBtn.onclick = () => {
+
+          pendingChatAvatar = undefined;
+
+          syncProfileUI();
+
+          profDialog.hidden = false;
+
+        };
+
+      }
+
+      if (profCancel) profCancel.onclick = () => { profDialog.hidden = true; };
+
+      if (profChooseBtn) profChooseBtn.onclick = () => { profPicInput.click(); };
+
+      if (profAvatarWrap) profAvatarWrap.onclick = () => { profPicInput.click(); };
+
+
+
+      if (profPicInput) {
+
+        profPicInput.onchange = (e) => {
+
+          const file = e.target.files[0];
+
+          if (!file) return;
+
+          const reader = new FileReader();
+
+          reader.onload = () => {
+
+            pendingChatAvatar = reader.result;
+
+            profAvatarImg.src = pendingChatAvatar;
+
+            profAvatarImg.style.display = 'block';
+
+            profAvatarTxt.style.display = 'none';
+
+          };
+
+          reader.readAsDataURL(file);
+
+        };
+
+      }
+
+
+
+      if (profRemoveBtn) {
+
+        profRemoveBtn.onclick = () => {
+
+          pendingChatAvatar = '';
+
+          profPicInput.value = '';
+
+          profAvatarImg.style.display = 'none';
+
+          profAvatarTxt.style.display = 'block';
+
+          profAvatarTxt.textContent = (profInitInput.value || 'JS').slice(0, 2).toUpperCase();
+
+        };
+
+      }
+
+
+
+      if (profNameInput) {
+
+        profNameInput.oninput = () => {
+
+          const val = profNameInput.value.trim();
+
+          if (!profInitInput.value || profInitInput.value === 'JS') {
+
+            profInitInput.value = computeInitials(val);
+
+          }
+
+          if (!pendingChatAvatar && !getUserProfile().avatar) {
+
+            profAvatarTxt.textContent = (profInitInput.value || val || 'JS').slice(0, 2).toUpperCase();
+
+          }
+
+        };
+
+      }
+
+
+
+      if (profSave) {
+
+        profSave.onclick = () => {
+
+          const cur = getUserProfile();
+
+          const avatar = (pendingChatAvatar !== undefined) ? pendingChatAvatar : cur.avatar;
+
+          const name = profNameInput.value.trim() || 'You';
+
+          const initials = profInitInput.value.trim().toUpperCase() || computeInitials(name);
+
+          const updated = { name, initials, avatar };
+
+          setUserProfile(updated);
+
+          profDialog.hidden = true;
+
+          renderFeed();
+
+          // Notify parent window if inside iframe
+
+          try {
+
+            if (window.parent && window.parent !== window) {
+
+              window.parent.postMessage({ type: 'ravix_profile_updated', profile: updated }, '*');
+
+            }
+
+          } catch(err) {}
+
+        };
+
+      }
+
+
+
+      // Listen for profile sync from parent
+
+      window.addEventListener('message', (ev) => {
+
+        if (ev.data?.type === 'ravix_profile_updated' && ev.data.profile) {
+
+          setUserProfile(ev.data.profile);
+
+          renderFeed();
+
+        }
+
+      });
+
+      window.addEventListener('storage', (ev) => {
+
+        if (ev.key === 'ravix_user_profile') {
+
+          renderFeed();
+
+        }
+
+      });
+
+
+
+      // Initialize
+
+      refresh();
+
+    });
+
+  </script>
+
+<script>
+  const configStrip=document.querySelector('header.compact-toolbar');
+  function showFullChoice(event){
+    const field=event.target.closest('.compact-field');
+    const select=field?.querySelector('select');
+    if(select)field.title=select.title=select.selectedOptions[0]?.textContent||'';
+  }
+  for(const event of ['pointerover','focusin','change'])configStrip.addEventListener(event,showFullChoice);
+</script>
+</body>
+
+</html>
+

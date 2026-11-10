@@ -1,0 +1,9 @@
+# Imported Premiere command adapter
+
+The RAVIX Studio bridge includes isolated ExtendScript functions from antipaster/Adobe-Premiere-Pro-MCP, commit b4744cd9b457e859052d0f3b14fcb79d3a0fc00d. See THIRD-PARTY-NOTICES.md for the MIT license. Functions are isolated from RAVIX globals. RAVIX marker commands remain separate and GUID-based. Project Save As, sequence cloning, native undo/redo, and duplicate sequence-marker functions are excluded to preserve RAVIX policy and existing commands.
+
+POST `{ "action": "upstream_catalog" }` to `http://127.0.0.1:17841/premiere_instant` for the exact names, categories and positional parameter names. Call a function using `{ "action": "upstream_call", "name": "getAppVersion", "args": [] }`. Arguments follow the returned order and some upstream parameters ending in `Json` require a JSON-encoded string. Inspect outer `ok`, nested `result.ok`, and the inner result; transport success does not prove a requested edit succeeded.
+
+All imported functions return `verified:false`: upstream handlers vary by Premiere version, may be incomplete, return explanatory notes instead of an edit, or rely on unsupported QE APIs. A timeout means the operation's outcome is unknown; inspect the project before retrying. Some functions mutate the active project, timeline, or output files and are not covered by RAVIX's limited undo history. Project and sequence identity must be checked before invoking an edit. Do not run mutation tests on a production sequence without appropriate test material. These commands have not been validated individually in Premiere.
+
+Validation performed: ExtendScript module load, catalog, unknown-name rejection and getAppVersion through the live RAVIX bridge. The remaining three requested upstream projects are not integrated by this adapter.

@@ -1,0 +1,23 @@
+{
+  "source": "R:\\vox-doc",
+  "scope": "visual-only; no audio, music, SFX, voiceover, align.py, setup or render pipeline copied",
+  "files": [
+    {
+      "source": "R:\\vox-doc\\skills\\vox-doc\\scripts\\cutout.py",
+      "destination": "_Tools\\Background Removal\\cutout.py",
+      "sha256": "1d1bf332568517349acead9465d38fca5456973e99c0900a70aca06a51e7d61a"
+    },
+    {
+      "source": "R:\\vox-doc\\skills\\vox-doc\\scripts\\key.py",
+      "destination": "_Tools\\Chroma Key\\key.py",
+      "sha256": "974aec5583e5d1ed3269dda2b9e8b51e9b8778c903e4d5fb67f7b9e3129a3ca4"
+    },
+    {
+      "source": "R:\\vox-doc\\skills\\vox-doc\\scripts\\render.py",
+      "destination": "_Tools\\Maps and Charts\\vox_graphics.py",
+      "scope": "AST-selected visual functions only: back_out, clamp, clock_img, ease_out, hm, ss",
+      "source_sha256": "ae538fbeb6c7d8b5a54ba6c113d4bb2b1559ede94023050657f973bd2b4f222b",
+      "sha256": "4e866feb4bb05ba94fa748b8863b4a37c25efa8f7b789fe12954310be2a4981b"
+    }
+  ]
+}

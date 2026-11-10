@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "command(powershell)",
+      "command(powershell.exe)",
+      "command(pwsh)",
+      "command(pwsh.exe)",
+      "command(cmd)",
+      "command(cmd.exe)",
+      "command(python)",
+      "command(python.exe)",
+      "command(yt-dlp)",
+      "command(yt-dlp.exe)",
+      "command(ffmpeg)",
+      "command(ffmpeg.exe)",
+      "command(ffprobe)",
+      "command(ffprobe.exe)",
+      "mcp(*)",
+      "mcp(flow_connector_agent)",
+      "mcp(flow_connector_agent/*)"
+    ]
+  }
+}

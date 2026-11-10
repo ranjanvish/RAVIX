@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "flow_connector_agent": {
+      "command": "C:\\Users\\ranja\\AppData\\Local\\Programs\\RAVIX\\RAVIX.exe",
+      "args": [
+        "--mcp-host",
+        "Antigravity"
+      ]
+    }
+  }
+}

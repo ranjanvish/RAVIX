@@ -1,0 +1,16 @@
+{
+  "id": "documentary-vox-explainer",
+  "profile": {
+    "name": "Vox Explainer",
+    "category": "Documentary",
+    "subcategory": "Vox Explainer",
+    "visual": "Bespoke cutout objects on warm paper, meaningful maps, evidence-led comparisons. Draw exact clocks, charts and numbers in code.",
+    "motion": "Enter each object on the aligned word naming it. Purposeful pans, pins, arrows and highlighted facts. Hold completed changes when narration timing permits.",
+    "text": "Readable Hindi labels, concise facts, exact units and dates. Never add scene numbers.",
+    "sound": "Use existing RAVIX voiceover and SFX only. No background music. Never import Vox voice, alignment or sound tools.",
+    "avoid": "Generic repeated artwork, incorrect data, misleading maps, clutter, guessed timing.",
+    "tools": "RAVIX Flow Agent Mode; HyperFrames motion; optional Tesseract; existing FFmpeg + SFX",
+    "scene_method": "Core Scene Breakdown Example 1; creative draft parallel to existing WhisperX forced alignment.",
+    "skill_path": "C:\\Users\\ranja\\AppData\\Local\\Programs\\RAVIX\\Visual Styles\\Documentary\\Vox Explainer\\SKILL.md"
+  }
+}

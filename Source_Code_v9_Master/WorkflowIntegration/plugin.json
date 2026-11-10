@@ -1,0 +1,4 @@
+{
+  "name": "ravix-video",
+  "description": "Saved RAVIX video workflows with a bundled agent skill. Uses the existing flow_connector_agent MCP server."
+}

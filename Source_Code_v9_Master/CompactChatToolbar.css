@@ -1,0 +1,254 @@
+.compact-toolbar,
+.compact-toolbar * {
+  box-sizing: border-box;
+}
+
+/* Fit the chat panel, NOT the full desktop viewport. */
+.compact-toolbar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+
+  display: grid;
+  grid-template-columns:
+    minmax(0, 0.85fr)
+    minmax(0, 1.2fr)
+    minmax(0, 0.8fr)
+    minmax(0, 1.55fr);
+
+  gap: 4px;
+  align-items: stretch;
+
+  color: #25324a;
+  font-family: inherit;
+}
+
+/* Compact outer dropdown cards. */
+.compact-toolbar .compact-field {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 6px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 10px;
+}
+
+/* Label truncates instead of forcing the card wider. */
+.compact-toolbar .compact-label {
+  min-width: 0;
+  display: block;
+
+  color: #718096;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-toolbar .compact-select-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  flex: 0 0 32px;
+
+  display: flex;
+  align-items: center;
+
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 7px;
+}
+
+/* Absolutely positioned icons do not impose minimum track widths. */
+.compact-toolbar .compact-leading-icon {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 16px;
+  height: 16px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  pointer-events: none;
+}
+
+.compact-toolbar .compact-leading-icon > *,
+.compact-toolbar .compact-leading-icon img,
+.compact-toolbar .compact-leading-icon svg {
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  object-fit: contain;
+}
+
+.compact-toolbar select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 18px 0 26px;
+
+  appearance: none;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+
+  color: #25324a;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: normal;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.compact-toolbar select:disabled {
+  color: #7c8799;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.compact-toolbar .compact-chevron {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 12px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #8491a5;
+  pointer-events: none;
+}
+
+/* Project + two actions inside one compact outer card. */
+.compact-toolbar .compact-project-card {
+  width: 100%;
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 30px;
+  gap: 4px;
+  align-items: center;
+
+  padding: 7px 6px;
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 10px;
+}
+
+.compact-toolbar .compact-project-card .compact-field {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Fixed small buttons; never stretch into wide rows. */
+.compact-toolbar .compact-action {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #45546b;
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.compact-toolbar .compact-action:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.compact-toolbar .compact-action--delete {
+  color: #ef2638;
+  background: #ffe8eb;
+  border-color: #ffe8eb;
+}
+
+.compact-toolbar .compact-action--delete:hover:not(:disabled) {
+  background: #fdd8db;
+}
+
+.compact-toolbar .compact-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.compact-toolbar select:focus-visible,
+.compact-toolbar button:focus-visible {
+  outline: 2px solid #00865c;
+  outline-offset: 1px;
+}
+
+/* Apply to the actual right-side panel and its flex/grid wrappers. */
+.chat-panel,
+.chat-workspace,
+.chat-panel-body {
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat-workspace {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Toolbar is above this area, not inside its scroll container. */
+.chat-panel-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-message-history {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.chat-composer {
+  min-width: 0;
+  flex: 0 0 auto;
+}

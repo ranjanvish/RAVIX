@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RAVIX Premiere Same Edit Timeline Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "projectName", "sequenceName", "referenceVideo", "scenes"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "projectName": {"type": "string", "minLength": 1},
+    "sequenceName": {"type": "string", "minLength": 1},
+    "referenceVideo": {"type": "string", "minLength": 1},
+    "audioFile": {"type": "string"},
+    "captionSrt": {"type": "string"},
+    "targetVideoTrack": {"type": "integer", "minimum": 0},
+    "replaceFlattenedClipName": {"type": "string"},
+    "scenes": {
+      "type": "array", "minItems": 1, "maxItems": 200,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["file", "startFrame", "endFrame"],
+        "properties": {
+          "file": {"type": "string", "minLength": 1},
+          "startFrame": {"type": "integer", "minimum": 0},
+          "endFrame": {"type": "integer", "minimum": 1},
+          "zoomStart": {"type": "number", "exclusiveMinimum": 0},
+          "zoomEnd": {"type": "number", "exclusiveMinimum": 0},
+          "zoomFactor": {"type": "number", "exclusiveMinimum": 0},
+          "saturation": {"type": "number"},
+          "contrast": {"type": "number"},
+          "fadeInFrames": {"type": "integer", "minimum": 0},
+          "fadeOutFrames": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}

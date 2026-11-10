@@ -1,0 +1,17 @@
+{
+  "libraries": [
+    {
+      "name": "main",
+      "path": "C:/Users/ranja/AppData/Local/Programs/RAVIX/vox-doc/skills/vox-doc-sound/sfx/Kenney_CC0",
+      "tier": "main"
+    }
+  ],
+  "uisfx": {
+    "path": "vendor/node_modules/uisfx",
+    "default_pack": "studio"
+  },
+  "skip_dir_names": [
+    "_mister horse previews"
+  ],
+  "index_path": "library_index.json"
+}

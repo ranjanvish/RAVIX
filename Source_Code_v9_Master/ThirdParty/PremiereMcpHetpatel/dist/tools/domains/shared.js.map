@@ -1,0 +1,1 @@
+{"version":3,"file":"shared.js","sourceRoot":"","sources":["../../../src/tools/domains/shared.ts"],"names":[],"mappings":"AAAA;;GAEG;AAEH,MAAM,UAAU,qBAAqB,CAAC,UAAkB,EAAE,UAAkB,UAAU;IACpF,MAAM,OAAO,GAAG,IAAI,CAAC,SAAS,CAAC,UAAU,CAAC,CAAC;IAC3C,OAAO,eAAe,OAAO,qBAAqB,OAAO;eAC5C,OAAO;;;oDAG8B,OAAO;;UAEjD,CAAC;AACX,CAAC"}

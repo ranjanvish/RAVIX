@@ -1,0 +1,749 @@
+.chat-page {
+  height: 100dvh;
+  min-height: 0;
+  padding: 6px;
+}
+
+.cw-shell,
+.cw-shell * {
+  box-sizing: border-box;
+}
+
+.cw-shell {
+  --cw-ink: #24314c;
+  --cw-muted: #8895ab;
+  --cw-border: #e2e9f1;
+  --cw-mint: #e1f4ee;
+  --cw-green: #00865c;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  color: var(--cw-ink);
+  background: #f8fbfd;
+  border: 1px solid #e1ebf3;
+  border-radius: 14px;
+
+  font-family:
+    Inter, "Noto Sans Devanagari", ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+
+  box-shadow: 0 5px 24px rgb(30 62 94 / 4%);
+}
+
+.cw-shell button,
+.cw-shell select,
+.cw-shell textarea {
+  font: inherit;
+}
+
+.cw-shell button {
+  cursor: pointer;
+}
+
+.cw-shell button:disabled,
+.cw-shell select:disabled {
+  cursor: not-allowed;
+}
+
+.cw-shell button:disabled {
+  opacity: 0.5;
+}
+
+.cw-shell :is(button, select, textarea):focus-visible {
+  outline: 3px solid rgb(0 134 92 / 30%);
+  outline-offset: 3px;
+}
+
+/* Compact Chat Toolbar */
+.compact-toolbar,
+.compact-toolbar * {
+  box-sizing: border-box;
+}
+
+/* Fit the chat panel, NOT the full desktop viewport. */
+.compact-toolbar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+
+  display: grid;
+  grid-template-columns:
+    minmax(0, 0.85fr)
+    minmax(0, 1.2fr)
+    minmax(0, 0.8fr)
+    minmax(0, 1.55fr);
+
+  gap: 4px;
+  align-items: stretch;
+
+  color: #25324a;
+  font-family: inherit;
+}
+
+/* Compact outer dropdown cards. */
+.compact-toolbar .compact-field {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 6px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 10px;
+}
+
+/* Label truncates instead of forcing the card wider. */
+.compact-toolbar .compact-label {
+  min-width: 0;
+  display: block;
+
+  color: #718096;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-toolbar .compact-select-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  flex: 0 0 32px;
+
+  display: flex;
+  align-items: center;
+
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 7px;
+}
+
+/* Absolutely positioned icons do not impose minimum track widths. */
+.compact-toolbar .compact-leading-icon {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 16px;
+  height: 16px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  pointer-events: none;
+}
+
+.compact-toolbar .compact-leading-icon > *,
+.compact-toolbar .compact-leading-icon img,
+.compact-toolbar .compact-leading-icon svg {
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  object-fit: contain;
+}
+
+.compact-toolbar select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 18px 0 26px;
+
+  appearance: none;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+
+  color: #25324a;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: normal;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.compact-toolbar select:disabled {
+  color: #7c8799;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.compact-toolbar .compact-chevron {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 12px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #8491a5;
+  pointer-events: none;
+}
+
+/* Project + two actions inside one compact outer card. */
+.compact-toolbar .compact-project-card {
+  width: 100%;
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 30px;
+  gap: 4px;
+  align-items: center;
+
+  padding: 7px 6px;
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 10px;
+}
+
+.compact-toolbar .compact-project-card .compact-field {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Fixed small buttons; never stretch into wide rows. */
+.compact-toolbar .compact-action {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #45546b;
+  background: #fff;
+  border: 1px solid #e2e9f1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.compact-toolbar .compact-action:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.compact-toolbar .compact-action--delete {
+  color: #ef2638;
+  background: #ffe8eb;
+  border-color: #ffe8eb;
+}
+
+.compact-toolbar .compact-action--delete:hover:not(:disabled) {
+  background: #fdd8db;
+}
+
+.compact-toolbar .compact-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.compact-toolbar select:focus-visible,
+.compact-toolbar button:focus-visible {
+  outline: 2px solid #00865c;
+  outline-offset: 1px;
+}
+
+.cw-icon-button--plain {
+  width: 32px;
+  height: 32px;
+  color: #78859c;
+  background: transparent;
+  border: 0;
+}
+
+.cw-chat {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 10px 9px;
+  background: #fff;
+  border: 1px solid #e6edf4;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgb(29 61 84 / 2%);
+}
+
+.cw-history {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 0 12px 14px 10px;
+}
+
+.cw-message {
+  display: grid;
+  grid-template-columns: 49px minmax(0, 1fr);
+  gap: 22px;
+  margin-bottom: 28px;
+}
+
+.cw-message:last-child {
+  margin-bottom: 0;
+}
+
+.cw-avatar {
+  width: 49px;
+  height: 49px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.cw-avatar img {
+  width: 31px;
+  height: 31px;
+  object-fit: contain;
+}
+
+.cw-avatar--codex {
+  background: linear-gradient(145deg, #009569, #006348);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
+}
+
+.cw-avatar--codex img {
+  filter: brightness(0) invert(1);
+}
+
+.cw-avatar--antigravity {
+  background: #eef3ff;
+}
+
+.cw-avatar--claude {
+  background: #f8e9df;
+}
+
+.cw-avatar--user {
+  color: #00684c;
+  background: #d6f3e9;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cw-avatar--agent,
+.cw-status-symbol {
+  color: #00865c;
+  background: #e0f9ed;
+}
+
+.cw-message-body {
+  min-width: 0;
+}
+
+.cw-message-heading {
+  min-height: 31px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 9px;
+  padding-top: 3px;
+}
+
+.cw-message-heading strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.cw-message-heading > span {
+  color: var(--cw-muted);
+  font-size: 14px;
+}
+
+.cw-bubble {
+  position: relative;
+  padding: 18px 21px;
+  color: var(--cw-ink);
+  background: linear-gradient(135deg, #f4f6f9, #f0f3f6);
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cw-bubble code {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.cw-bubble strong {
+  font-weight: 700;
+}
+
+.cw-message--user .cw-bubble {
+  background: var(--cw-mint);
+}
+
+.cw-status-card {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #f5f7fa, #f1f4f7);
+  border: 1px solid var(--cw-border);
+  border-radius: 14px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.cw-status-card + .cw-status-card {
+  margin-top: 12px;
+}
+
+.cw-status-symbol {
+  width: 47px;
+  height: 47px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.cw-spinner {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  margin: 0 8px;
+  border: 5px solid #b0eacf;
+  border-right-color: #008c60;
+  border-top-color: #008c60;
+  border-radius: 50%;
+  animation: cw-spin 1s linear infinite;
+}
+
+@keyframes cw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cw-attachment {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 11px;
+  padding: 9px 14px;
+  background: #f7f9fb;
+  border: 1px solid var(--cw-border);
+  border-radius: 15px;
+}
+
+.cw-file-preview {
+  width: 62px;
+  height: 48px;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #edf1f5;
+  border: 1px solid #dde4ec;
+  border-radius: 9px;
+}
+
+.cw-file-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #78859c;
+}
+
+.cw-file-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cw-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.cw-file-meta {
+  color: var(--cw-muted);
+  font-size: 13px;
+}
+
+.cw-message-actions {
+  position: absolute;
+  top: -20px;
+  right: 0;
+  display: flex;
+  gap: 1px;
+  padding: 5px 9px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  white-space: normal;
+}
+
+.cw-message-actions button {
+  width: 32px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #657188;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.cw-message-actions button:hover {
+  color: var(--cw-green);
+  background: #eef8f3;
+}
+
+.cw-composer {
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding: 15px 14px 13px;
+  background: #fff;
+  border: 1px solid var(--cw-border);
+  border-radius: 18px;
+  box-shadow: 0 3px 12px rgb(35 61 86 / 2%);
+}
+
+.cw-composer textarea {
+  width: 100%;
+  min-height: 52px;
+  max-height: 160px;
+  resize: vertical;
+  display: block;
+  padding: 2px 4px 10px;
+  color: var(--cw-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.cw-composer textarea::placeholder {
+  color: #7c879c;
+}
+
+.cw-composer-footer,
+.cw-composer-tools {
+  display: flex;
+  align-items: center;
+}
+
+.cw-composer-footer {
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.cw-composer-tools {
+  gap: 28px;
+}
+
+.cw-tool-button {
+  height: 47px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 18px;
+  color: #394760;
+  background: #fff;
+  border: 1px solid var(--cw-border);
+  border-radius: 11px;
+}
+
+.cw-send-button {
+  min-width: 150px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 0 23px;
+  color: #fff;
+  background: linear-gradient(145deg, #00976b, #00734f);
+  border: 1px solid #26ae84;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 650;
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / 18%);
+}
+
+.cw-send-button:not(:disabled):hover {
+  background: linear-gradient(145deg, #008e63, #006647);
+}
+
+.cw-pending-files {
+  margin-bottom: 12px;
+}
+
+.cw-pending-files .cw-attachment:first-child {
+  margin-top: 0;
+}
+
+.cw-error {
+  margin: 14px 0;
+  padding: 12px 16px;
+  color: #ac2036;
+  background: #fff1f3;
+  border: 1px solid #f7ccd4;
+  border-radius: 12px;
+}
+
+@media (max-width: 900px) {
+  .cw-composer-tools {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cw-shell {
+    padding: 9px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .cw-chat {
+    padding: 13px 6px 6px;
+  }
+
+  .cw-history {
+    padding: 0 4px 12px;
+  }
+
+  .cw-message {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .cw-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .cw-avatar--user {
+    border-radius: 50%;
+    font-size: 13px;
+  }
+
+  .cw-avatar img {
+    width: 25px;
+    height: 25px;
+  }
+
+  .cw-message-heading {
+    gap: 9px;
+  }
+
+  .cw-message-heading strong {
+    font-size: 14px;
+  }
+
+  .cw-message-heading > span {
+    font-size: 12px;
+  }
+
+  .cw-bubble {
+    padding: 14px;
+    font-size: 14px;
+  }
+
+  .cw-status-card {
+    gap: 12px;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .cw-composer {
+    padding: 12px 9px;
+  }
+
+  .cw-composer textarea {
+    font-size: 16px;
+  }
+
+  .cw-composer-footer {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .cw-composer-tools {
+    flex: 1;
+    gap: 7px;
+  }
+
+  .cw-tool-button {
+    height: 42px;
+    gap: 6px;
+    padding: 0 9px;
+    font-size: 13px;
+  }
+
+  .cw-send-button {
+    min-width: 94px;
+    height: 42px;
+    gap: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-spinner {
+    animation: none;
+  }
+}

@@ -1,0 +1,433 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "name": "RAVIX Atomic Component Registry",
+  "version": "1.0.0",
+  "description": "Master component mapping and boundary contract for RAVIX Production Studio UI. Guarantees zero regression and strict component isolation across AI agents.",
+  "components": {
+    "workflow.sidebar": {
+      "name_hi": [
+        "साइडबार",
+        "लेफ्ट मेनू",
+        "बायां मेनू",
+        "नेविगेशन"
+      ],
+      "name_en": [
+        "Left Sidebar",
+        "Navigation Drawer"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": ".sidebar",
+      "invariants": {
+        "display": "flex",
+        "visibility": "visible",
+        "children": [
+          "#navNew",
+          "#navProjects",
+          "#navStyles",
+          "#navAssets",
+          "#navEngines",
+          "#settingsNav",
+          "#suiteNav"
+        ]
+      }
+    },
+    "workflow.mode_cards": {
+      "name_hi": [
+        "मोड कार्ड्स",
+        "मोड सिलेक्शन",
+        "स्क्रिप्ट वॉइस कार्ड",
+        "कस्टम एआई डायरेक्टर"
+      ],
+      "name_en": [
+        "Mode Cards Grid",
+        "Sequence Mode Selector"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": ".mode-grid",
+      "invariants": {
+        "display": "grid",
+        "min_cards": 4
+      }
+    },
+    "workflow.engines_grid": {
+      "name_hi": [
+        "इंजन ग्रिड",
+        "इंजन कार्ड्स",
+        "ओपनवर्स",
+        "हाइपरफ्रेम्स",
+        "रियल एसएफएक्स"
+      ],
+      "name_en": [
+        "Engines Panel",
+        "Engine Status Grid"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": "#engineList",
+      "invariants": {
+        "display": "grid",
+        "min_engines": 11,
+        "no_overlap": true
+      }
+    },
+    "workflow.settings_modal": {
+      "name_hi": [
+        "सेटिंग्स मोडल",
+        "एडवांस्ड सेटिंग्स",
+        "यूजर प्रोफाइल टैब",
+        "प्रिफरेंस"
+      ],
+      "name_en": [
+        "Settings Modal",
+        "Advanced Preferences",
+        "User Profile Tab"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": "#advancedModal",
+      "invariants": {
+        "is_modal_overlay": true,
+        "must_close_cleanly": true,
+        "tabs": [
+          "#tabBtnSequence",
+          "#tabBtnProfile"
+        ],
+        "tab_contents": [
+          "#tabContentSequence",
+          "#tabContentProfile"
+        ],
+        "must_not_contain": [
+          "#ravix-agent-dock",
+          "#stylePreviewModal",
+          "#toast"
+        ]
+      }
+    },
+    "chat.dock": {
+      "name_hi": [
+        "एआई एजेंट डॉक",
+        "चैट साइडबार",
+        "दायां चैट पैनल",
+        "एजेंट चैट"
+      ],
+      "name_en": [
+        "AI Agent Dock",
+        "Right Chat Dock",
+        "Chat Frame"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": "#ravix-agent-dock",
+      "invariants": {
+        "parent_tag": "BODY",
+        "must_not_be_child_of": [
+          ".modal-overlay",
+          "#advancedModal",
+          "#stylePreviewModal"
+        ],
+        "display": "block",
+        "visibility": "visible",
+        "min_width_px": 320,
+        "min_height_px": 400
+      }
+    },
+    "chat.toolbar": {
+      "name_hi": [
+        "चैट हेडर",
+        "एजेंट ड्रॉपडाउन",
+        "मॉडल सेलेक्टर",
+        "प्रोजेक्ट हेडर",
+        "रिफ्रेश डिलीट बटन"
+      ],
+      "name_en": [
+        "Chat Header Toolbar",
+        "Agent Selectors",
+        "Project Actions"
+      ],
+      "target_file": "agent-chat.html",
+      "selector": ".compact-toolbar",
+      "invariants": {
+        "display": "grid",
+        "max_height_px": 60,
+        "children": [
+          "#provider",
+          "#model",
+          "#effort",
+          "#project-select",
+          "#refresh",
+          "#delete"
+        ],
+        "leading_icon_max_size_px": 16,
+        "action_btn_max_size_px": 30
+      }
+    },
+    "chat.feed": {
+      "name_hi": [
+        "चैट फीड",
+        "मैसेज बबल्स",
+        "यूजर अवतार",
+        "असिस्टेंट रिप्लाई",
+        "टाइपिंग इंडिकेटर"
+      ],
+      "name_en": [
+        "Chat Feed Mount",
+        "Message Bubbles",
+        "User Avatar",
+        "Streaming Indicator"
+      ],
+      "target_file": "agent-chat.html",
+      "selector": "#feed-mount",
+      "invariants": {
+        "scrollable": true,
+        "user_avatar_class": "cw-avatar--user",
+        "assistant_avatar_class": "cw-avatar--assistant",
+        "streaming_bubble_class": "cw-bubble--streaming"
+      }
+    },
+    "chat.composer": {
+      "name_hi": [
+        "चैट कंपोजर",
+        "मैसेज इनपुट बॉक्स",
+        "सेंड बटन",
+        "फाइल्स बटन",
+        "स्टॉप बटन"
+      ],
+      "name_en": [
+        "Chat Composer",
+        "Message Textarea",
+        "Send Button",
+        "Attach Button",
+        "Stop Button"
+      ],
+      "target_file": "agent-chat.html",
+      "selector": "#composer-form",
+      "invariants": {
+        "textarea": "#prompt",
+        "send_btn": "#send",
+        "stop_btn": "#stop",
+        "files_btn": "#btn-files",
+        "path_btn": "#btn-path"
+      }
+    },
+    "chat.user_profile": {
+      "name_hi": [
+        "यूजर प्रोफाइल",
+        "कस्टम नेम",
+        "प्रोफाइल पिक्चर",
+        "अवतार इनिशियल",
+        "जेएस लोगो"
+      ],
+      "name_en": [
+        "User Profile Settings",
+        "Custom Name",
+        "Avatar Picture",
+        "Initials"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": "#tabContentProfile",
+      "storage_key": "ravix_user_profile",
+      "invariants": {
+        "name_input": "#workflowProfileNameInput",
+        "initials_input": "#workflowProfileInitialsInput",
+        "pic_input": "#workflowProfilePicInput",
+        "avatar_display": "#workflowProfileAvatarWrap"
+      }
+    },
+    "chat.file_reveal": {
+      "name_hi": [
+        "फाइल पाथ लिंक",
+        "फाइल एक्सप्लोरर ओपनर",
+        "फाइल मैनेजर ओपन",
+        "शो इन फोल्डर"
+      ],
+      "name_en": [
+        "Chat File Reveal",
+        "Explorer Path Reveal",
+        "Show in Folder"
+      ],
+      "target_file": "agent-chat.html",
+      "selector": ".cw-file-reveal-chip",
+      "invariants": {
+        "backend_endpoint": "/agent-chat/reveal",
+        "attribute": "data-reveal-path",
+        "action_btn_class": "cw-file-reveal-btn"
+      }
+    },
+    "suite.sidebar": {
+      "name_hi": [
+        "सूट साइडबार",
+        "डैशबोर्ड साइडबार",
+        "मॉड्यूल नेविगेशन",
+        "प्रोजेक्ट व भाषा सेलेक्टर"
+      ],
+      "name_en": [
+        "Suite Sidebar Navigation",
+        "Module Navigation Rail",
+        "Project and Language Selectors"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": "aside.rx-sidebar",
+      "invariants": {
+        "nav_container": "#sidebarNav",
+        "min_nav_items": 8,
+        "project_selector": "#sideProjectSelect",
+        "lang_selector": "#langSelect",
+        "footer_settings": "#btnFooterSettings"
+      }
+    },
+    "suite.header": {
+      "name_hi": [
+        "सूट हेडर",
+        "टॉप सर्च बार",
+        "हब स्टेटस पिल",
+        "थीम बटन"
+      ],
+      "name_en": [
+        "Suite Header Topbar",
+        "Global Search Input",
+        "Hub Online Pill",
+        "Theme Toggle"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": "header.rx-topbar",
+      "invariants": {
+        "search_input": "#globalSearchInput",
+        "online_pill": "#pillAllOnline",
+        "theme_toggle": "#btnThemeToggle",
+        "notifications_btn": "#btnNotifications"
+      }
+    },
+    "suite.hero_pipeline": {
+      "name_hi": [
+        "5-स्टेज लाइव पाइपलाइन",
+        "हीरो स्टेटस स्ट्रिप",
+        "एजेंट हब ब्रावे फ्लो स्टेटस"
+      ],
+      "name_en": [
+        "5-Stage Live Pipeline",
+        "Hero Live Status Strip",
+        "Agent Browser Extension Ready"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": ".rx-pipeline",
+      "invariants": {
+        "min_stages": 5,
+        "hero_strip_class": "rx-hero-strip"
+      }
+    },
+    "suite.core_modules": {
+      "name_hi": [
+        "7 कोर मॉड्यूल्स",
+        "कोर मॉड्यूल ग्रिड",
+        "एजेंट सेटअप कार्ड",
+        "रेविक्स फ्लो कार्ड",
+        "रेविक्स स्टूडियो कार्ड"
+      ],
+      "name_en": [
+        "7 Core Modules Grid",
+        "Agent Setup Card",
+        "RAVIX Flow Card",
+        "RAVIX Studio Premiere Card"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": "#coreModulesBox",
+      "invariants": {
+        "view_buttons": [
+          "#btnGrid",
+          "#btnList"
+        ],
+        "min_modules": 7,
+        "expected_modules": [
+          "agent-setup",
+          "flow",
+          "test-studio",
+          "models",
+          "studio",
+          "matrix",
+          "settings"
+        ]
+      }
+    },
+    "suite.generation_status": {
+      "name_hi": [
+        "रेविक्स जनरेशन स्टेटस",
+        "लाइव स्टेटस बोर्ड",
+        "सबमिटेड कम्प्लीटेड काउंटर्स"
+      ],
+      "name_en": [
+        "RAVIX Generation Status Board",
+        "Live Stats Counters",
+        "Submitted Completed Running"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": ".rx-generation-box",
+      "invariants": {
+        "counters": [
+          "#gen-submitted",
+          "#gen-completed",
+          "#gen-running",
+          "#gen-pending",
+          "#gen-images24h",
+          "#gen-videos24h"
+        ]
+      }
+    },
+    "suite.quick_actions": {
+      "name_hi": [
+        "क्विक एक्शन्स ग्रिड",
+        "टेस्ट स्टूडियो लॉन्च बटन",
+        "एक्सटेंशन सिंक बटन",
+        "डाउनलोड एआई मॉडल्स",
+        "ओपन रेविक्स स्टूडियो"
+      ],
+      "name_en": [
+        "Quick Actions Grid",
+        "Launch Test Studio",
+        "Extension Sync",
+        "Download Models",
+        "Open Studio"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": ".rx-qa-grid",
+      "invariants": {
+        "min_cards": 4,
+        "card_class": "rx-qa-card"
+      }
+    },
+    "workflow.voice_timing": {
+      "name_en": [
+        "Voice timing",
+        "Word alignment"
+      ],
+      "target_file": "workflow-ui.html",
+      "selector": "#voice-timing-panel",
+      "invariants": {
+        "placement": "Voice timing sidebar page immediately below Production route",
+        "default_words_per_cue": 1,
+        "engine": "WhisperX forced alignment",
+        "progress": "Engine stages only; indeterminate during unmeasured work"
+      }
+    },
+    "flow.control_library": {
+      "name_hi": [
+        "फ्लो कैटेगरी",
+        "फ्लो कंट्रोल",
+        "आवाज़",
+        "ग्रिड",
+        "पात्र"
+      ],
+      "name_en": [
+        "Flow control library",
+        "Categorized Google Flow controls"
+      ],
+      "target_file": "ravix-dashboard.html",
+      "selector": "#flowControlLibrary",
+      "invariants": {
+        "iframe_title": "RAVIX Flow control library",
+        "endpoint": "/flow-control",
+        "catalog": "FlowControl/catalog.json",
+        "extension": "../Chrome_Extension/assets/flow_super_sync.js",
+        "agent_guide": "FlowControl/AGENT_GUIDE.md",
+        "cli": "FlowControl/flow-control.cjs",
+        "preserve_other_modules": true
+      }
+    }
+  }
+}

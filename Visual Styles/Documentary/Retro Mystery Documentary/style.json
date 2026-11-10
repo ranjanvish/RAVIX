@@ -1,0 +1,16 @@
+{
+  "id": "documentary-retro-mystery",
+  "profile": {
+    "name": "Retro Mystery Documentary",
+    "category": "Documentary",
+    "subcategory": "Retro Mystery Documentary",
+    "visual": "Cinematic archival storytelling, vintage art-history look with dark textured backgrounds (#12151B, #1A1815), warm amber/gold atmospheric glow (#F59E0B, #E2B370), subtle film grain, deep vignetting, and dramatic historical perspective.",
+    "motion": "Slow purposeful push-in (105-115% scale), subtle 2.5D parallax separation of subject and environment, gentle handheld camera drift, and atmospheric light sweeps on dramatic story revelations.",
+    "text": "Cinematic bold titles with cream/off-white typography (#F8FAFC, #E2E8F0), golden accent keyword highlights (#FBBF24), subtle drop shadows, and clean lower-third historical markers with date/location labels. Never add scene numbers.",
+    "sound": "Low cinematic suspense drone bed at -24dB, impactful sub-bass hits on turning points, crisp paper/archival rustles, and soft atmospheric whoosh sweeps on scene transitions. Voiceover prioritized above all at -0.5dB.",
+    "avoid": "Over-saturated modern neon, generic AI cartoon aesthetics, static presentation cards, scene numbers on video, fast chaotic cuts that break the suspenseful storytelling rhythm.",
+    "tools": "RAVIX Flow Agent Mode; HyperFrames retro motion & text animators; FFmpeg 3D parallax & grain integration; Real-SFX / Earshot cinematic impacts",
+    "scene_method": "Core Scene Breakdown Example 1: one meaningful visual beat per scene; split at new dates, places, discoveries, or narrative reveals; exact spoken words preserved.",
+    "skill_path": "C:\\Users\\ranja\\AppData\\Local\\Programs\\RAVIX\\Visual Styles\\Documentary\\Retro Mystery Documentary\\SKILL.md"
+  }
+}

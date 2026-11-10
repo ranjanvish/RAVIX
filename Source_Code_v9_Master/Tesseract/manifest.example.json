@@ -1,0 +1,44 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "resolution": "1080p",
+  "outputDirectory": "C:\\Videos\\MyProject\\revision-01",
+  "scenes": [
+    {
+      "file": "C:\\Videos\\MyProject\\scene-01.png",
+      "startFrame": 0,
+      "endFrame": 90,
+      "zoomEnd": 1.06
+    },
+    {
+      "file": "C:\\Videos\\MyProject\\scene-02.png",
+      "startFrame": 90,
+      "endFrame": 180,
+      "zoomEnd": 1.04
+    }
+  ],
+  "audio": [
+    {
+      "file": "C:\\Videos\\MyProject\\voice.wav",
+      "gain": 1,
+      "start": 0
+    }
+  ],
+  "captions": [],
+  "captionStyle": {
+    "color": [
+      1,
+      0.8,
+      0.15,
+      1
+    ],
+    "backgroundColor": [
+      0.02,
+      0.025,
+      0.05,
+      0.9
+    ],
+    "motion": "rise"
+  }
+}
