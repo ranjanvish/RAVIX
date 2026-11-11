@@ -1,8 +1,21 @@
+<p align="center">
+  <img src="docs/images/ravix-logo.png" width="320" alt="RAVIX Flow Logo" />
+</p>
+
 # RAVIX Flow
 
 > **Author**: Ranjan Vishwakarma ([@ranjanvish](https://github.com/ranjanvish))  
 > **Repository**: [https://github.com/ranjanvish/RAVIX-Flow](https://github.com/ranjanvish/RAVIX-Flow)  
+> **Version**: `10.0.101`  
 > **Architecture**: Manifest V3 Google Flow Browser Extension & Agent Automation Bridge
+
+---
+
+## 🖼️ User Interface & Side Panel
+
+<p align="center">
+  <img src="docs/images/ui-flow-sidepanel.png" width="380" alt="RAVIX Flow Side Panel" />
+</p>
 
 ---
 

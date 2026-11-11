@@ -1,69 +1,108 @@
-# RAVIX: Next-Gen Creative AI Automation Ecosystem
+<p align="center">
+  <img src="docs/images/ravix-logo.png" width="380" alt="RAVIX Ecosystem Logo" />
+</p>
 
-> **Created & Developed by**: Ranjan Vishwakarma ([@ranjanvish](https://github.com/ranjanvish))  
-> **Master Repository**: [https://github.com/ranjanvish/RAVIX](https://github.com/ranjanvish/RAVIX)  
-> **Local MCP Hub**: `http://127.0.0.1:17841`
+<h1 align="center">RAVIX: Next-Gen Creative AI Video Production & Automation Hub</h1>
+
+<p align="center">
+  <b>v10.0.101 — Master Production Release</b><br>
+  Created & Developed by <b><a href="https://github.com/ranjanvish">Ranjan Vishwakarma (@ranjanvish)</a></b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.101"><img src="https://img.shields.io/badge/Release-v10.0.101-blue.svg?style=flat-square" alt="Version" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64-brightgreen.svg?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/Runtime-.NET%204.8%20%7C%20Python%203.11-orange.svg?style=flat-square" alt="Runtime" />
+  <img src="https://img.shields.io/badge/Adobe%20Premiere-CEP%2011%2B%20(v14.0--99.9)-blueviolet.svg?style=flat-square" alt="Premiere" />
+  <img src="https://img.shields.io/badge/Google%20Flow-Chrome%20Ext%20V3-red.svg?style=flat-square" alt="Google Flow" />
+</p>
 
 ---
 
-## 🚀 Overview
+## 🌟 Executive Overview
 
 **RAVIX** is a unified, high-performance desktop hub and AI automation pipeline that bridges coding agents (Antigravity, Claude Code, Cursor, Codex), browser-based generative engines (Google Flow), and professional non-linear video editors (Adobe Premiere Pro).
 
-### Architecture & Components
-
-The RAVIX platform consists of three core components:
-
-1. **RAVIX Core & Desktop Hub (`Source_Code_v9_Master`)**
-   - High-throughput Windows desktop hub and Model Context Protocol (MCP) server running on `http://127.0.0.1:17841`.
-   - WhisperX forced audio alignment pipeline for millisecond-accurate word timing.
-   - Intelligent visual style directors, prompt engineers, and automated multi-track video assemblers.
-
-2. **RAVIX Flow (`Chrome_Extension`)** — [Standalone Repo](https://github.com/ranjanvish/RAVIX-Flow)
-   - Chrome / Brave Browser extension bridging active Google Flow sessions directly with AI agents.
-   - Real-time DOM automation, live HUD overlay, prompt queueing, and media download automation.
-
-3. **RAVIX Studio (`CEP_Extension_v9`)** — [Standalone Repo](https://github.com/ranjanvish/RAVIX-Studio)
-   - Adobe Premiere Pro CEP extension (`com.ravix.studio`).
-   - Surgical timeline telepathy, automated sequence creation, clip placement, and marker alignment directly in active sequences.
+With millisecond-accurate WhisperX forced audio alignment, zero-cost Google Flow browser automation, and surgical Premiere timeline telepathy, RAVIX transforms raw voiceovers and creative concepts into fully edited, sound-designed multi-track timeline sequences in minutes.
 
 ---
 
-## 📁 Repository Structure
+## 🖼️ User Interface & Visual Showcase
 
-```text
-RAVIX/
-├── CEP_Extension_v9/       # Adobe Premiere Pro CEP Extension (RAVIX Studio)
-├── Chrome_Extension/       # Manifest V3 Google Flow Browser Extension (RAVIX Flow)
-├── Source_Code_v9_Master/  # RAVIX Desktop Hub, C# Solution, Python Engines & MCP
-├── Visual Styles/          # Production visual styles and cinematic presets
-├── README.md               # Master ecosystem documentation
-└── .gitignore              # Environment and large binary ignore rules
-```
+### 1. 🎛️ RAVIX Executive Control Dashboard
+The main operational command deck displaying live hub diagnostics, MCP services, queue states, and component connections.
+
+<p align="center">
+  <img src="docs/images/ui-dashboard.png" width="100%" alt="RAVIX Dashboard" />
+</p>
 
 ---
 
-## 🛠️ Quick Start & Build
+### 2. 🎬 Production Studio & Pipeline Workflow
+Visual pipeline breakdown from script narration, word-boundary audio slicing, scene prompt generation, to media assembly.
 
-### Compiling & Deploying RAVIX Hub
-To compile the C# solution and deploy to `%LOCALAPPDATA%\Programs\RAVIX`:
-```cmd
-cd Source_Code_v9_Master
-FastBuild.cmd
-```
+<p align="center">
+  <img src="docs/images/ui-workflow.png" width="100%" alt="Production Studio Workflow" />
+</p>
 
-### Verifying Services
-```bash
-# Check Hub Health
-curl http://127.0.0.1:17841/status
+---
 
-# Check Premiere Bridge
-curl http://127.0.0.1:17841/premiere_self_test
-```
+### 3. 🎞️ Video Creator & Multi-Track Assembler
+Automated timeline layout engine that chains scene assets with WhisperX timestamps and cinematic style presets.
+
+<p align="center">
+  <img src="docs/images/ui-video-creator.png" width="100%" alt="Video Creator UI" />
+</p>
+
+---
+
+### 4. 📐 HyperFrames Motion & Layer Canvas
+Visual canvas for layer composition, animation pacing, and custom frame transitions.
+
+<p align="center">
+  <img src="docs/images/ui-hyperframes.png" width="100%" alt="HyperFrames UI" />
+</p>
+
+---
+
+### 5. ✂️ RAVIX Studio (Adobe Premiere Pro CEP Extension) & 🌐 RAVIX Flow (Google Flow)
+Dual execution bridges connecting your NLE timeline directly with your browser generation session.
+
+<p align="center">
+  <img src="docs/images/ui-premiere-studio.png" width="45%" alt="RAVIX Studio CEP Panel" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/images/ui-flow-sidepanel.png" width="45%" alt="RAVIX Flow Side Panel" />
+</p>
+
+---
+
+## 🏗️ Architecture & Component Repositories
+
+| Component | Repository Link | Primary Function |
+|---|---|---|
+| **RAVIX Core & Desktop Hub** | [ranjanvish/RAVIX](https://github.com/ranjanvish/RAVIX) | Desktop C# Hub, MCP Server on `127.0.0.1:17841`, Python WhisperX engine. |
+| **RAVIX Flow** | [ranjanvish/RAVIX-Flow](https://github.com/ranjanvish/RAVIX-Flow) | Manifest V3 Google Flow browser extension for Chrome & Brave. |
+| **RAVIX Studio** | [ranjanvish/RAVIX-Studio](https://github.com/ranjanvish/RAVIX-Studio) | Adobe Premiere Pro CEP extension (`com.ravix.studio`) for timeline automation. |
+
+---
+
+## 🤖 AI Agent Replication & Instant Setup
+
+If you or an AI agent (such as Antigravity, Claude, or Codex) need to recreate or run **RAVIX v10.0.101** identically:
+
+1. Refer to **[`AI_AGENT_BLUEPRINT.md`](AI_AGENT_BLUEPRINT.md)** for complete end-to-end instructions.
+2. Build the hub:
+   ```cmd
+   cd Source_Code_v9_Master
+   FastBuild.cmd
+   ```
+3. Or download pre-compiled production binaries directly from **[GitHub Release v10.0.101](https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.101)**:
+   - `RAVIX.exe` (Production Hub)
+   - `RAVIX.McpHost.exe` (MCP Host Engine)
 
 ---
 
 ## 📜 License
 
 Copyright © 2026 Ranjan Vishwakarma. All rights reserved.  
-Proprietary software licensed for personal, creative, and professional video production automation.
+Proprietary software developed and maintained by Ranjan Vishwakarma ([@ranjanvish](https://github.com/ranjanvish)).

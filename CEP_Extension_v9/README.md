@@ -1,9 +1,22 @@
+<p align="center">
+  <img src="docs/images/ravix-logo.png" width="320" alt="RAVIX Studio Logo" />
+</p>
+
 # RAVIX Studio
 
 > **Author**: Ranjan Vishwakarma ([@ranjanvish](https://github.com/ranjanvish))  
 > **Repository**: [https://github.com/ranjanvish/RAVIX-Studio](https://github.com/ranjanvish/RAVIX-Studio)  
+> **Version**: `10.0.101`  
 > **Extension Bundle ID**: `com.ravix.studio`  
 > **Host Target**: Adobe Premiere Pro (v14.0 - 99.9+)
+
+---
+
+## 🖼️ User Interface
+
+<p align="center">
+  <img src="docs/images/ui-premiere-studio.png" width="380" alt="RAVIX Studio CEP Panel" />
+</p>
 
 ---
 
