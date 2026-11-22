@@ -2,7 +2,7 @@
 // MODULE [1/6] (SUPREME CEP CLIENT): 0ms LONG-POLL + JSX SELF-HEALER + UI WIRING
 // ============================================================================
 (function startSupremePremiereCepBridge() {
-    if (window.__PREMIERE_V8_SUPREME_BRIDGE__ && !window.__PREMIERE_V8_SUPREME_BRIDGE__.stop) return;
+    if (window.__PREMIERE_V8_SUPREME_BRIDGE__ && window.__PREMIERE_V8_SUPREME_BRIDGE__.stop === false) return;
 
 
     var bridgeState = { stop: false, busy: false };
@@ -115,6 +115,7 @@
                     var payload = await resp.json();
                     if (payload && payload.hasTask && payload.taskId && payload.jsx) {
                         bridgeState.busy = true;
+                        try {
                         await new Promise(function (resolve) {
                             evalJsxWithSelfHeal(payload.jsx, function (resPart, eyePart) {
                                 window.ravixRequest(HUB_URL + "/premiere_task_done", {
@@ -128,7 +129,9 @@
                                 }).then(resolve, resolve);
                             });
                         });
+                        } finally {
                         bridgeState.busy = false;
+                        }
                         // Immediately loop with 0ms delay to check if another task is waiting!
                         continue;
                     }

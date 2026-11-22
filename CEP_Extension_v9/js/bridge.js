@@ -3,6 +3,7 @@ var logBox = document.getElementById('logBox'), projBox = document.getElementByI
 // The hub can respond while Premiere's scripting thread is still busy.
 var ravixHubOnline = false, ravixLastEval = 0, ravixEvalStarted = 0;
 window.ravixStatusRefresh = function () {
+    if (!badge) return;
     if (!ravixHubOnline) { badge.style.background='#a94141'; badge.innerText='HUB OFFLINE'; }
     else if (ravixEvalStarted && Date.now()-ravixEvalStarted > 8000) { badge.style.background='#b76c24'; badge.innerText='PREMIERE BUSY'; }
     else if (!ravixLastEval || Date.now()-ravixLastEval > 15000) { badge.style.background='#8c7137'; badge.innerText='CHECKING PREMIERE'; }
@@ -59,7 +60,7 @@ function sendHeartbeat() {
     heartbeatBusy = true;
     evalExtendScript('(function(){return JSON.stringify({project:flowMcpGetProjectInfo(),history:JSON.parse(PremiereGodV7.history("status"))});})()', function (info) {
         try { var state=JSON.parse(info); updateHistoryButtons(state.history); info=state.project; } catch(e) {}
-        projBox.innerText = 'Active: ' + (info || 'No project');
+        if (projBox) projBox.innerText = 'Active: ' + (info || 'No project');
         window.ravixRequest(HUB_URL + '/premiere_heartbeat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({project:info || 'No project',version:'24.4.1',clientRevision:'sync-undo6-20261021'})})
             .then(function () { heartbeatBusy=false; }, function () { heartbeatBusy=false; });
     });
@@ -68,16 +69,16 @@ function pollLoop() {
     window.ravixRequest(HUB_URL + '/premiere_poll?wait=1').then(function (r) { return r.json(); }).then(function (data) {
         ravixHubOnline=true; window.ravixStatusRefresh();
         if (!data || !data.command || !data.script) { setTimeout(pollLoop,25); return; }
-        logBox.innerText='Executing: '+data.command;
+        if(logBox)logBox.innerText='Executing: '+data.command;
         evalExtendScript(data.script,function(result) {
-            logBox.innerText='Result: '+result;
+            if(logBox)logBox.innerText='Result: '+result;
             window.ravixRequest(HUB_URL+'/premiere_result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:data.command,result:result})})
-                .then(function(){setTimeout(pollLoop,0);},function(){logBox.innerText='Result delivery failed; command was not repeated.';setTimeout(pollLoop,1500);});
+                .then(function(){setTimeout(pollLoop,0);},function(){if(logBox)logBox.innerText='Result delivery failed; command was not repeated.';setTimeout(pollLoop,1500);});
         });
     }).catch(function () { ravixHubOnline=false;window.ravixStatusRefresh();setTimeout(pollLoop,1500); });
 }
-function manualSync(){sendHeartbeat();logBox.innerText='Sync requested at '+new Date().toLocaleTimeString();}
-function resetRoute(){window.ravixRequest(HUB_URL+'/premiere_reset',{method:'POST'}).then(function(r){return r.json();}).then(function(data){logBox.innerText=data.status;sendHeartbeat();}).catch(function(e){logBox.innerText='Reset failed: '+e;});}
+function manualSync(){sendHeartbeat();if(logBox)logBox.innerText='Sync requested at '+new Date().toLocaleTimeString();}
+function resetRoute(){window.ravixRequest(HUB_URL+'/premiere_reset',{method:'POST'}).then(function(r){return r.json();}).then(function(data){if(logBox)logBox.innerText=data.status;sendHeartbeat();}).catch(function(e){if(logBox)logBox.innerText='Reset failed: '+e;});}
 setInterval(sendHeartbeat,4000);sendHeartbeat();pollLoop();
 
 var historyBusy=false;
