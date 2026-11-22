@@ -6,19 +6,33 @@ MAX_FILES=2000
 MAX_BYTES=512*1024*1024
 SKIP={'.git','node_modules','__pycache__','.venv'}
 
+def package_files(root):
+    files=[]
+    for directory, dirs, names in os.walk(root, followlinks=False):
+        dirs[:]=[name for name in dirs if name not in SKIP]
+        for name in names:
+            if name in SKIP:
+                continue
+            path=Path(directory)/name
+            if path.is_file():
+                files.append(path)
+                if len(files)>MAX_FILES:
+                    raise ValueError('Package exceeds 2000 files; select the skill folder without dependencies')
+    return files
+
 def inspect(data):
     paths=data.get('paths') or [data.get('path','')]
     if not paths or not all(paths): raise ValueError('Choose a folder or SKILL.md and its supporting files')
     selected=[Path(p).resolve(strict=True) for p in paths]
     if len(selected)==1 and selected[0].is_dir():
         root=selected[0]
-        files=[p for p in root.rglob('*') if p.is_file() and not any(x in SKIP for x in p.relative_to(root).parts)]
+        files=package_files(root)
     else:
         if any(not p.is_file() for p in selected): raise ValueError('Select one folder, or individual files')
         root=Path(os.path.commonpath([str(p.parent) for p in selected]));files=selected
         if len(selected)==1 and selected[0].name.lower()=='skill.md':
             root=selected[0].parent
-            files=[p for p in root.rglob('*') if p.is_file() and not any(x in SKIP for x in p.relative_to(root).parts)]
+            files=package_files(root)
     if len(files)>MAX_FILES: raise ValueError('Package exceeds 2000 files; select the skill folder without dependencies')
     entries=[];total=0
     for p in sorted(files):
@@ -105,12 +119,12 @@ ENGINE_GUIDES = {'Agent Skills': {'when': 'जब user ने कोई visual s
                'output': 'Native editing project और build receipt, उपलब्ध renderer के अनुसार output।',
                'verify': 'Project में media links, effect parameters और frame ranges जाँचें।',
                'example': 'ऐसा zoom बनाना जिसकी settings बाद में native editor में बदल सकें।'},
- 'FFmpeg + SFX': {'when': 'जब scenes और आवाज़ को delivery video में जोड़ना हो।',
-                  'inputs': 'Reviewed scene media, fps, dimensions, मूल narration और timed audio layers।',
-                  'method': 'Scene durations fit करें, audio gain और offsets लगाएँ और final file encode करें।',
-                  'output': 'Final MP4, fitted scene clips और workflow में बनाए गए audio stems।',
-                  'verify': 'Frame count, fps, duration, audio stream और loudness मापें। Final frames भी देखें।',
-                  'example': '24 scenes को 30 fps पर जोड़कर impact sound को सही समय पर mix करना।'},
+ 'FFmpeg': {'when': 'जब scenes और आवाज़ को delivery video में जोड़ना हो।',
+            'inputs': 'Reviewed scene media, fps, dimensions, मूल narration और timed audio layers।',
+            'method': 'Scene durations fit करें, audio gain और offsets लगाएँ और final file encode करें।',
+            'output': 'Final MP4, fitted scene clips और workflow में बनाए गए audio stems।',
+            'verify': 'Frame count, fps, duration, audio stream और video sync मापें। Final frames भी देखें।',
+            'example': '24 scenes को 30 fps पर जोड़कर final video render और encode करना।'},
  'Real-SFX': {'when': 'जब किसी action के लिए library में उपयुक्त sound उपलब्ध हो।',
               'inputs': 'Action का वर्णन, placement time, duration और उपयोग की अनुमति वाला sound।',
               'method': 'Library से effect चुनें, original file और license रखें, फिर gain और timing तय करें।',
@@ -158,24 +172,48 @@ ENGINE_GUIDES = {'Agent Skills': {'when': 'जब user ने कोई visual s
                  'method': 'Silero VAD v5 ONNX model से millisecond speech activity intervals निकालना।',
                  'output': 'Speech timestamps JSON और silence-trimmed pacing segment markers।',
                  'verify': 'कटे हुए audio में आवाज़ के शब्द न कटें और natural breathing rhythm बना रहे।',
-                 'example': 'Fast-paced documentary edit के लिए audio gaps को automatically trim करना।'}
+                 'example': 'Fast-paced documentary edit के लिए audio gaps को automatically trim करना।'},
+ 'Awesome Prompts': {'when': 'जब भी Google Flow, Veo, Wan, Kling, Midjourney या Flux के लिए हॉलीवुड-लेवल प्रॉम्प्ट्स और कैमरा रेसिपी चाहिए।',
+                     'inputs': 'Scene script beat, character details, camera angle, और visual mood।',
+                     'method': 'awesome-image-video-prompts लाइब्रेरी से exact lenses (Panavision/IMAX), volumetric lighting, और motion formulas लागू करना।',
+                     'output': 'Ready-to-generate 9:16/16:9 cinematic prompts with zero distortion।',
+                     'verify': 'RAVIX AI Models/awesome-image-video-prompts और prompts_index.json की मौजूदगी जाँचें।',
+                     'example': 'Panavision 35mm anamorphic, volumetric god rays, chiaroscuro battle scenes।'},
+ 'RAVIX Speech': {'when': 'जब dialogue screenplay, multi-speaker characters, या natural Hindi/English voice synthesis चाहिए।',
+                     'inputs': 'Ordered script text / dialogue turns, character casting, vocal persona, और style directions।',
+                     'method': 'Gemini 3.8 Flash TTS / AI Studio Speech Bridge (port 17842) से multi-speaker blocks ऑटोमेट करना, voice assignment और cinematic performance styles सेट करके 24 kHz WAV master generate और download करना।',
+                     'output': 'Verified 24 kHz mono 16-bit PCM WAV audio file और screenplay manifest।',
+                     'verify': 'Python wave/ffprobe से sample rate, duration, और audio frames वेरिफाई करना।',
+                     'example': 'राम-रावण युद्ध के लिए Algenib और Achird वॉयस में 6-scene cinematic dialogue generation।'},
 }
+ENGINE_GUIDES['FFmpeg + SFX'] = ENGINE_GUIDES['FFmpeg'] # Backward-compat alias
 
 def route(data):
-    brief=str(data.get('brief','')).lower();rows=[]
-    def add(engine,role,when,selected): rows.append({'engine':engine,'role':role,'guide':ENGINE_GUIDES[engine],'reason':when,'selected':selected,'verification':'Not tested for this project'})
-    add('Agent Skills','Creative direction','Read and validate selected style package',True)
-    add('WhisperX','Exact word timing','Script and narration synchronization',True)
-    add('RAVIX Flow','Missing visuals','Generate scene-specific images/video after budget and asset review',not data.get('existing_assets',False))
-    add('HyperFrames','Motion composition','Layered typography, diagrams, maps and camera animation',True)
-    add('Tesseract','Native editable effects','Use when native effects or editable .tsrct are requested',any(x in brief for x in ('editable','mask','tesseract','native')))
-    add('FFmpeg + SFX','Assembly and quality checks','Fit scenes, preserve narration, mix and probe output',True)
-    add('Real-SFX','Contextual sound','Retrieve appropriate available effects; inspect before use',True)
-    add('Earshot AI','Custom sound','Use when required sound is unavailable in the existing library',False)
-    add('Openverse','Licensed assets','Optional sourcing; verify each item license and attribution',bool(data.get('stock')))
-    add('yt-dlp','Reference download','Only for a user-provided online reference',bool(data.get('reference_url')))
-    add('Agent Browser','Browser operation','Fallback when a necessary provider operation lacks a connector',False)
-    add('Agent Desktop','Native app operation','Fallback when a necessary native operation lacks an API',False)
-    add('Cutout & Matting','Visual cutout & matting','Instant AI background removal, RVM zero-flicker video matting',True)
-    add('Silero VAD','Speech activity & pacing','Detect speech pauses, breath gaps and tight pacing cuts',True)
-    return {'steps':rows,'gates':['Validate inputs + selected skill','Align narration','Inspect references + build scene plan','Review style sample','Generate only missing assets','Compose + mix','Inspect full video and audio','Export with editable sources'],'note':'Routing is a plan, not proof of execution. Use only needed engines; save real receipts and review outputs.'}
+    brief=str(data.get('brief','')).casefold();rows=[]
+    code_only=bool(re.search(r'(?:only|pure(?:ly)?|fully|सिर्फ|केवल|पूरा|फुली).{0,55}(?:code|कोड)|(?:code|कोड).{0,55}(?:only|सिर्फ|केवल|से)',brief,re.S) and re.search(r'hyperframes?|हाइपरफ्रेम|हाइपरफ्रेम्स',brief))
+    def wants(*terms): return any(term in brief for term in terms)
+    def add(engine,role,when,selected): rows.append({'engine':engine,'role':role,'guide':ENGINE_GUIDES[engine],'reason':when,'selected':bool(selected),'verification':'Not tested for this project'})
+    audio=bool(data.get('has_voiceover')) or wants('voiceover','voice-over','narration','voice over','वॉइस','आवाज','आवाज़','ऑडियो','audio','script + voice')
+    video=wants('video','वीडियो','फिल्म','film','reel','रील','animation','एनीमेशन','hyperframe')
+    image=wants('image','images','इमेज','चित्र','photo','फोटो','visual','फुटेज','footage')
+    motion=wants('hyperframe','हाइपरफ्रेम','animation','एनीमेशन','animate','motion','मोशन','diagram','डायग्राम','typography','टाइपोग्राफी')
+    sound=wants('sound effect','sfx','साउंड इफेक्ट','ध्वनि प्रभाव','sound design','साउंड डिजाइन')
+    generation=(video or image) and not code_only and not data.get('existing_assets',False)
+    add('Agent Skills','Creative direction','Use only a supplied or selected style/skill',bool(data.get('style_id')) or wants('skill','style','स्किल','स्टाइल','शैली'))
+    add('WhisperX','Exact word timing','Use for narration alignment or transcription',audio or wants('subtitle','caption','ट्रांसक्रि','alignment','अलाइनमेंट'))
+    add('RAVIX Flow','Missing visuals','Generate only when requested visuals are missing',generation or (not code_only and wants('ravix flow','google flow','गूगल फ्लो')))
+    add('HyperFrames','Motion composition','Code-driven animation, typography and diagrams',motion)
+    add('Tesseract','Native editable effects','Use when Tesseract or native editable effects are requested',wants('tesseract','टेसरैक्ट','native effect','editable effect'))
+    add('FFmpeg','Assembly and quality checks','Encode, compose or verify actual media',video or wants('ffmpeg','encode','render','रेंडर','convert','कन्वर्ट'))
+    add('Real-SFX','Contextual sound','Search existing effects when sound design is requested',sound or wants('real-sfx'))
+    add('Earshot AI','Custom sound','Use for specifically requested custom effects',wants('earshot','custom sound','कस्टम साउंड'))
+    add('Openverse','Licensed assets','Find licensed stock only when requested',not code_only and (bool(data.get('stock')) or wants('openverse','stock','स्टॉक')))
+    add('yt-dlp','Reference download','Use only for supplied online media',bool(data.get('reference_url')) or wants('yt-dlp'))
+    add('Agent Browser','Browser operation','Use when browser interaction is requested or no connector exists',wants('agent browser','ब्राउज़र','browser'))
+    add('Agent Desktop','Native app operation','Use when desktop interaction is requested or no API exists',wants('agent desktop','desktop','डेस्कटॉप'))
+    add('Cutout & Matting','Visual cutout & matting','Use for background removal or transparent subject layers',wants('cutout','matting','remove background','background removal','background हट','बैकग्राउंड हट','पारदर्शी','transparent'))
+    add('Silero VAD','Speech activity & pacing','Use for speech activity or pause detection',wants('silero','vad','silence','pause detect','speech activity','खामोशी','चुप्पी'))
+    add('Awesome Prompts','Cinematic prompt engine','Use for generated-media prompt design',generation or wants('awesome prompts','cinematic prompt'))
+    speech=wants('ravix speech','google speech','speech generation','speech','स्पीच','डायलॉग','dialogue','screenplay','dual-speaker','tts','वॉइस जेनरेशन','voice generation','आवाज बना','स्पीच बना')
+    add('RAVIX Speech','Screenplay TTS & dialogue','Use for Gemini 3.8 Flash TTS speech & multi-speaker dialogue',speech or (audio and wants('generate voice','voice generate','speech synthesis')))
+    return {'steps':rows,'gates':['Validate inputs + selected skill','Align narration','Inspect references + build scene plan','Review style sample','Generate only missing assets','Compose + mix','Inspect full video and audio','Export with editable sources'],'note':('Code-only HyperFrames: do not use generated images, stock or footage unless explicitly requested. ' if code_only else '')+'Routing is a suggestion based on supplied evidence, not proof of tool availability or execution; inspect project inputs and actual tool status.'}

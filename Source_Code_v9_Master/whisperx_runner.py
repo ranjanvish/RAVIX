@@ -2,10 +2,12 @@
 import json
 import math
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import unicodedata
 
 
 def progress(request, stage, completed, **extra):
@@ -19,6 +21,8 @@ def progress(request, stage, completed, **extra):
 
 
 def main(request_path):
+    os.environ.setdefault('OMP_NUM_THREADS', '4')
+    os.environ.setdefault('MKL_NUM_THREADS', '4')
     import numpy as np
     import whisperx
     request = json.loads(Path(request_path).read_text(encoding="utf-8"))
@@ -53,25 +57,52 @@ def main(request_path):
     model=None
     if language=="auto" or not text:
         progress(request,"Detecting spoken language" if language=="auto" else "Loading transcription model",2,duration=duration)
-        asr_path=root/"models"/"faster-whisper-small"
-        model=whisperx.load_model(str(asr_path) if asr_path.exists() else "small","cpu",
+        default_large=root/"models"/"faster-whisper-large-v3"
+        asr_path=Path(os.environ.get("RAVIX_ASR_MODEL_PATH", str(default_large)))
+        if not all((asr_path/name).is_file() for name in ("model.bin", "config.json", "tokenizer.json")):
+            raise RuntimeError("Whisper large-v3 transcription model is missing or incomplete; install or repair it before analyzing audio")
+        progress(request,"Loading transcription model",2,duration=duration,asr_model=asr_path.name)
+        model=whisperx.load_model(str(asr_path),"cpu",
             compute_type="int8",language=None if language=="auto" else language,
-            vad_method="silero",download_root=str(root/"models"))
+            vad_method="silero",vad_options={"chunk_size":5},download_root=str(root/"models"))
         if language=="auto":
             language=model.detect_language(audio)
     progress(request,"Preparing transcript" if text else "Transcribing speech",2,duration=duration,language=language)
     if text:
         segments=[{"start":0.0,"end":duration,"text":text.strip()}]
     else:
-        segments=model.transcribe(audio,batch_size=4,language=language)["segments"]
+        segments=model.transcribe(audio,batch_size=1,language=language,chunk_size=5)["segments"]
     del model
-    progress(request,"Loading alignment model",3,language=language,expected_words=sum(len(s["text"].split()) for s in segments))
+    warnings=[]
+    if not text:
+        recognized=' '.join(s['text'] for s in segments)
+        tokens=[re.sub(r'[^\w\u0900-\u097f]', '', word).casefold() for word in recognized.split()]
+        if any(tokens[i] and tokens[i]==tokens[i-1]==tokens[i-2] for i in range(2,len(tokens))):
+            warnings.append('Repeated words detected; check the transcript against the audio')
+        if '\ufffd' in recognized:
+            warnings.append('Unrecognized character detected; check the transcript against the audio')
+    progress(request,"Loading alignment model",3,language=language,expected_words=sum(len(s["text"].split()) for s in segments),quality_warnings=warnings)
     align_path = root / "models" / "hindi-align"
+    english_weights = root / "cache" / "wav2vec2_fairseq_large_lv60k_asr_ls960.pth"
+    if language == "en" and not english_weights.is_file():
+        raise RuntimeError("English large alignment model is missing; install or repair it before aligning English audio")
+    if language == "hi" and not (align_path / "config.json").is_file():
+        raise RuntimeError("Hindi alignment model is missing; install or repair it before aligning Hindi audio")
+    align_name = str(align_path) if language == "hi" and (align_path / "config.json").exists() else ("WAV2VEC2_ASR_LARGE_LV60K_960H" if language == "en" and english_weights.is_file() else None)
     model, metadata = whisperx.load_align_model(language_code=language, device="cpu",
-        model_name=str(align_path) if language == "hi" and (align_path / "config.json").exists() else None,
+        model_name=align_name,
         model_dir=str(root / "cache"))
     progress(request,"Force-aligning words",4)
     result = whisperx.align(segments, model, metadata, audio, "cpu", return_char_alignments=False)
+    # Languages such as Japanese and Chinese do not use spaces between words.
+    # Compare text content instead of requiring a space-split word count.
+    def spoken_chars(value):
+        value = unicodedata.normalize('NFC', value).casefold()
+        return ''.join(ch for ch in value if unicodedata.category(ch)[0] in 'LMN')
+    expected_text = spoken_chars(''.join(s['text'] for s in segments))
+    actual_text = spoken_chars(''.join(w.get('word', '') for w in result['word_segments']))
+    if not expected_text or actual_text != expected_text:
+        raise RuntimeError('Alignment omitted or changed transcript text; review the transcript and try again')
     words = []
     missing = []
     for word in result["word_segments"]:
@@ -85,7 +116,7 @@ def main(request_path):
             continue
         if not (math.isfinite(start) and math.isfinite(end) and 0 <= start <= end <= duration + .05):
             raise ValueError("Invalid alignment timestamp")
-        words.append({"word": word["word"], "start": round(start, 3), "end": round(end, 3)})
+        words.append({"word": word["word"], "start": round(start, 3), "end": round(end, 3), **({'score': round(float(word['score']), 3)} if word.get('score') is not None and math.isfinite(float(word['score'])) else {})})
     if missing or not words:
         raise RuntimeError("WhisperX could not align all words: " + repr(missing))
     target = Path(request["output_json"])
@@ -97,3 +128,4 @@ def main(request_path):
 
 if __name__ == "__main__":
     main(sys.argv[1])
+

@@ -35,28 +35,9 @@ def match_local_asset(text):
     return {"path": str(path), "label": match["label"]} if path.is_file() else None
 
 
-SFX_KEYWORDS = {
-    "card": "click.ogg", "कार्ड": "click.ogg", "otp": "select.ogg", "ओटीपी": "select.ogg",
-    "npci": "whoosh_fast.mp3", "upi": "upi_chime.ogg", "यूपीआई": "upi_chime.ogg",
-    "qr": "qr_scan.ogg", "स्कैन": "qr_scan.ogg", "सफल": "pay_success.ogg", "success": "pay_success.ogg",
-    "सिक्के": "coins.ogg", "रुपये": "coins.ogg", "पैसे": "coins.ogg", "coins": "coins.ogg",
-    "पेमेंट": "pay_success.ogg", "payment": "pay_success.ogg", "पेज": "whoosh_page.mp3", "screen": "whoosh_page.mp3",
-}
-
-
-def suggest_sfx_events(words_tsv):
-    """Suggest timestamped sounds for review; never edit a Premiere timeline."""
-    with open(words_tsv, encoding="utf-8", newline="") as source:
-        words = list(csv.DictReader(source, delimiter="\t"))
-    events = []
-    for row in words:
-        word = row.get("word", "").lower()
-        for keyword, filename in SFX_KEYWORDS.items():
-            sound = ROOT / "audio" / "sfx" / filename
-            if keyword.lower() in word and sound.is_file():
-                events.append({"word": row["word"], "time": float(row["start"]), "file": str(sound)})
-                break
-    return events
+def suggest_sfx_events(words_tsv=None):
+    """Offline SFX removed; Real-SFX and Earshot AI handle all sound design."""
+    return []
 
 
 if __name__ == "__main__":

@@ -44,9 +44,7 @@ namespace RAVIX {
     bool whisper=model && File.Exists(Path.Combine(wx,@"runtime\Scripts\python.exe")) && whisperImport;
     items.Add(Item("WhisperX",whisper,whisper?"Cached alignment import passed (rechecked every 10 minutes); local Hindi model present. Actual audio alignment is verified per project.":"Alignment import or local Hindi model check failed. Other languages need their own model; existing runtime was not changed."));
     bool ff=Probe(Find("ffmpeg.exe"),"-version",8000)&&Probe(Find("ffprobe.exe"),"-version",8000);
-    string sfx=Path.Combine(Root,@"vox-doc\skills\vox-doc-sound\sfx");bool sounds=false;
-    if(Directory.Exists(sfx))foreach(string p in Directory.EnumerateFiles(sfx,"*",SearchOption.AllDirectories)){string ext=Path.GetExtension(p).ToLowerInvariant();if(ext==".wav"||ext==".mp3"||ext==".ogg"){sounds=true;break;}}
-    items.Add(Item("FFmpeg + SFX",ff&&sounds,"FFmpeg/FFprobe execution: "+(ff?"passed":"failed")+"; existing SFX files: "+(sounds?"found":"missing")+". No background music imported."));
+    items.Add(Item("FFmpeg",ff,"FFmpeg/FFprobe execution: "+(ff?"passed":"failed")+". Sound effects are optional."));
     var hf=RavixHyperFrames.Status();bool hyper=Convert.ToBoolean(hf["ready"])&&Probe(Find("node.exe"),"--version",8000)&&Probe(RavixHyperFrames.Browser,"--version",8000);
     items.Add(Item("HyperFrames",hyper,"Local CLI/dependency inventory plus Node/browser execution check. Render verification remains project-specific."));
     bool tess=Probe(RavixTesseract.Exe,"--version",8000);

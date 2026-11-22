@@ -17,6 +17,8 @@ import style_packages
 import voice_timing
 import reference_director as director
 import reference_lab
+import flow_project_zip
+import clip_extract
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('RAVIX_WORKFLOW_DATA', str(ROOT/'Data'/'workflows')))
@@ -74,7 +76,7 @@ def save_style_profile(data):
     if not isinstance(profile,dict) or any(not str(profile.get(k,'')).strip() for k in ('visual','motion','text','sound','avoid')): raise ValueError('Visual, motion, text, sound and avoid rules are required')
     profile={k:str(profile[k]).strip()[:1000] for k in ('visual','motion','text','sound','avoid')}
     for key in ('tools','scene_method','premiere'):
-        if str(data['profile'].get(key,'')).strip(): profile[key]=str(data['profile'][key]).strip()[:1000]
+        if str(data.get('profile',{}).get(key,'')).strip(): profile[key]=str(data.get('profile',{})[key]).strip()[:1000]
     profile['name']=name
     profile['category']=str(data.get('category','Custom')).strip()[:70] or 'Custom'
     profile['subcategory']=name
@@ -120,7 +122,7 @@ def digest(path):
     with Path(path).open('rb') as f: return hashlib.file_digest(f, 'sha256').hexdigest()
 
 def probe(path):
-    return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(path)], text=True))
+    return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(path)], text=True, timeout=120))
 
 def normalized(text):
     text=unicodedata.normalize('NFC',text)
@@ -155,7 +157,7 @@ def next_task(s):
     instruction=instructions.get(s['stage'],'Inspect status')
     if s['stage']=='transcript_review' and s.get('asr_tail_gap',0)>2:
         instruction+=f" WARNING: ASR has no aligned words in the last {s['asr_tail_gap']:.1f}s. Check that entire audio tail; submit corrected transcript, or explicitly set audio_tail_verified:true if it is only silence/music."
-    return {'stage':s['stage'],'instruction':instruction,'run_id':s['id'],'revision':s.get('revision'),'reference_director':director.guidance(s),'visual_skill':s.get('project',{}).get('style_profile',{}),'engine_route':style_packages.route({'brief':s.get('project',{}).get('brief',''),'existing_assets':bool(s.get('assets'))})}
+    return {'stage':s['stage'],'instruction':instruction,'run_id':s['id'],'revision':s.get('revision'),'reference_director':director.guidance(s),'visual_skill':s.get('project',{}).get('style_profile',{}),'engine_route':style_packages.route({'brief':s.get('project',{}).get('brief',''),'existing_assets':bool(s.get('assets')),'has_voiceover':bool(s.get('inputs',{}).get('audio')),'style_id':s.get('project',{}).get('style_id')})}
 
 def scene_map(s,scenes,words):
     if not scenes or not words: raise ValueError('Non-empty scenes and aligned words are required')
@@ -216,7 +218,7 @@ def render(s):
             cmd+=['-ss',str(asset['source_in']),'-t',str(used),'-i',asset['path']]
             timing='setpts=(PTS-STARTPTS)*'+str(duration/used)
         vf=timing+f',scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps={fps},tpad=stop_mode=clone:stop_duration=1'
-        subprocess.run(cmd+['-vf',vf,'-frames:v',str(frames),'-an','-c:v','libx264','-pix_fmt','yuv420p',str(target)],check=True)
+        subprocess.run(cmd+['-vf',vf,'-frames:v',str(frames),'-an','-c:v','libx264','-pix_fmt','yuv420p',str(target)],check=True,timeout=600)
         outputs.append(str(target))
     listing=folder/'concat.txt'
     listing.write_text(''.join("file '"+x.replace('\\','/').replace("'","'\\''")+"'\n" for x in outputs),encoding='utf-8')
@@ -240,7 +242,7 @@ def render(s):
     subprocess.run(cmd+['-vf',f'fps={fps},setpts=N/({fps}*TB)',
         '-frames:v',str(s['scenes'][-1]['end_frame']),'-c:v','libx264',
         '-preset','fast','-crf','18','-pix_fmt','yuv420p','-c:a','aac',
-        '-ar','48000','-t',str(total),str(output)],check=True)
+        '-ar','48000','-t',str(total),str(output)],check=True,timeout=900)
     s['audio_stems']=stems
     actual=probe(output)
     if not any(x['codec_type']=='audio' for x in actual['streams']): raise ValueError('Rendered audio missing')
@@ -257,17 +259,24 @@ def render(s):
     s['stage']='review'; s['status']='needs_review'
 
 def dispatch(req):
+    import contextlib
     db=connect()
     try:
-        return _dispatch(req,db)
-    finally:
-        if db.in_transaction: db.rollback()
-        db.close()
+        with contextlib.closing(db):
+            try:
+                return _dispatch(req,db)
+            except Exception:
+                if db.in_transaction: db.rollback()
+                raise
+    except Exception:
+        raise
 
 def _dispatch(req,db):
     action=req.get('action','guide')
     if action in reference_lab.ACTIONS: return reference_lab.handle(req,DATA)
-    if action=='guide': return {'agent_workflow':(VISUAL_STYLES/'START_HERE.md').read_text(encoding='utf-8') if (VISUAL_STYLES/'START_HERE.md').exists() else 'Read status and next', 'visual_styles_path':str(VISUAL_STYLES),'modes':MODES,'actions':['create','list','status','next','scene_profile','styles','save_style','learn','advance','index','submit','pause','resume','premiere_plan','premiere_apply','export','configure','record','attach','director_guide','director_fork',*director.ACTIONS,*reference_lab.ACTIONS],'scene_profile':CORE_SCENE_PROFILE['id'],'attachment_roles':sorted(materials.ROLES),'intake':'create data:{materials:[{role,path,recursive,label,notes}],project:{storage:link|copy,output_folder,brief,style_review:manual|automatic,style_id:<preset id>}}. Call styles to see reusable profiles, global avoid rules and verified lessons. Both agent attachments and UI use accessible absolute paths. Attach style_reference to enable the blueprint/sample review gate. export writes a unique delivery folder. configure data:{output_folder:absolute_path} changes destination. record data:{key,value} persists external generation job IDs and decisions.','contract':'Apply project.style_profile and project.global_avoid. Record verified new mistakes with learn only after fixing them. Always provide request_id for mutations. At scenes, call scene_profile and split by meaningful visual beats. Scene/page numbers are metadata, never overlays unless explicitly requested. Read next before acting. No implicit external generation. Submit exact scene text and actual files. Review is mandatory. Progress is persisted. For scene revision submit data:{revise_scenes:true,scenes:[...]}; this invalidates downstream approval/render. Premiere requires review completion, exact project/sequence and empty video_track/audio_track; run premiere_plan then premiere_apply with identical target. Pause takes effect after the current operation. Long footage index is sampled, not semantic analysis.'}
+    if action=='guide': return {'agent_workflow':(VISUAL_STYLES/'START_HERE.md').read_text(encoding='utf-8') if (VISUAL_STYLES/'START_HERE.md').exists() else 'Read status and next', 'visual_styles_path':str(VISUAL_STYLES),'modes':MODES,'clip_extraction':'For standalone footage without narration call clip_guide, clip_probe, then clip_cut with source ranges and a unique request_id. Poll the job. This preserves source audio by default, makes separate files, and does not identify faces automatically.', 'actions':['clip_guide','clip_probe','clip_cut','create','list','status','next','scene_profile','styles','save_style','learn','advance','index','submit','pause','resume','premiere_plan','premiere_apply','export','configure','record','attach','director_guide','director_fork',*director.ACTIONS,*reference_lab.ACTIONS],'scene_profile':CORE_SCENE_PROFILE['id'],'attachment_roles':sorted(materials.ROLES),'zip_import':'At assets stage submit data:{flow_project_zip:<absolute ZIP path>}; this imports exactly one Scene NN media file per scene, including Flow hash suffixes, and blocks missing or duplicate scene names. Inspect and resolve ambiguity without repeating generation.','intake':'create data:{materials:[{role,path,recursive,label,notes}],project:{storage:link|copy,output_folder,brief,style_review:manual|automatic,style_id:<preset id>}}. Call styles to see reusable profiles, global avoid rules and verified lessons. Both agent attachments and UI use accessible absolute paths. Attach style_reference to enable the blueprint/sample review gate. export writes a unique delivery folder. configure data:{output_folder:absolute_path} changes destination. record data:{key,value} persists external generation job IDs and decisions.','contract':'Apply project.style_profile and project.global_avoid. Record verified new mistakes with learn only after fixing them. Always provide request_id for mutations. At scenes, call scene_profile and split by meaningful visual beats. Scene/page numbers are metadata, never overlays unless explicitly requested. Read next before acting. No implicit external generation. Submit exact scene text and actual files. Review is mandatory. Progress is persisted. For scene revision submit data:{revise_scenes:true,scenes:[...]}; this invalidates downstream approval/render. Premiere requires review completion, exact project/sequence and empty video_track/audio_track; run premiere_plan then premiere_apply with identical target. Pause takes effect after the current operation. Long footage index is sampled, not semantic analysis.'}
+    if action=='clip_guide': return clip_extract.guide()
+    if action=='clip_probe': return clip_extract.inspect(req.get('data') or {})
     if action=='director_guide': return director.guide()
     if action=='director_packs': return [json.loads(p.read_text(encoding='utf-8')) for p in (DATA/'DirectorPacks').glob('pack-*.json')]
     if action=='scene_profile': return CORE_SCENE_PROFILE
@@ -297,6 +306,10 @@ def _dispatch(req,db):
     if receipt:
         if receipt[0]!=payload: raise ValueError('request_id reused with changed inputs')
         return json.loads(receipt[1])
+    if action=='clip_cut':
+        result=clip_extract.cut(req.get('data') or {},rid)
+        db.execute('INSERT INTO receipts VALUES(?,?,?)',(rid,payload,json.dumps(result))); db.commit()
+        return result
     if action=='delete_project':
         project_id=str(req.get('run_id') or '')
         if not re.fullmatch(r'[a-f0-9]{32}',project_id): raise ValueError('Invalid project ID')
@@ -335,7 +348,12 @@ def _dispatch(req,db):
         director.handle('director_configure',s,req.get('data') or {},DATA)
         db.execute('INSERT INTO runs(id,state) VALUES(?,?)',(s['id'],json.dumps(s)))
     elif action=='create':
-        project_id=uuid.uuid4().hex
+        project_id=str(req.get('draft_id') or uuid.uuid4().hex)
+        if not re.fullmatch(r'[a-f0-9]{32}',project_id): raise ValueError('Invalid draft project ID')
+        if db.execute('SELECT 1 FROM runs WHERE id=?',(project_id,)).fetchone(): raise ValueError('Project ID already exists')
+        mode=req.get('mode')
+        if not mode: raise ValueError('Workflow mode is required: choose ai_video, named_clips, or footage_edit')
+        if mode not in MODES: raise ValueError('Unknown workflow mode; choose ai_video, named_clips, or footage_edit')
         req=materials.intake(req,DATA/project_id)
         style_id=str(req['_project'].get('style_id','')).strip()
         if style_id:
@@ -344,8 +362,6 @@ def _dispatch(req,db):
             if catalog[style_id].get('package_root') and not style_packages.validate(catalog[style_id])['valid']: raise ValueError('Selected skill package is incomplete or changed')
             req['_project']['style_profile']={'id':style_id,**catalog[style_id]}
         req['_project']['global_avoid']=GLOBAL_AVOID+[x['rule'] for x in lessons()]
-        mode=req['mode']
-        if mode not in MODES: raise ValueError('Unknown workflow mode')
         if not req.get('audio'): raise ValueError('Attach voice-over audio before creating this video project')
         audio=str(Path(req['audio']).resolve(strict=True)); info=probe(audio)
         if not any(x['codec_type']=='audio' for x in info['streams']): raise ValueError('Audio stream missing')
@@ -369,15 +385,24 @@ def _dispatch(req,db):
             director.handle(action,s,req.get('data') or {},DATA)
         elif action=='apply_style':
             if s['stage'] not in ('alignment','scenes','style','style_review','assets'): raise ValueError('Create a revision before changing rendered style')
-            key=req['data']['style_id']; profile=style_catalog()[key]
-            if profile.get('package_root') and not style_packages.validate(profile)['valid']: raise ValueError('Skill package files changed or missing; inspect the package')
-            s['project']['style_id']=key; s['project']['style_profile']={'id':key,**profile}
+            key=req['data'].get('style_id')
+            if key:
+                profile=style_catalog()[key]
+                if profile.get('package_root') and not style_packages.validate(profile)['valid']: raise ValueError('Skill package files changed or missing; inspect the package')
+                s['project']['style_id']=key; s['project']['style_profile']={'id':key,**profile}
+            else:
+                s['project'].pop('style_id',None); s['project'].pop('style_profile',None)
             for field in ('style_blueprint','style_review'): s.pop(field,None)
-            if s['stage'] in ('assets','style_review'): s['stage']='style';s['status']='ready'
+            if s['stage'] in ('assets','style_review'):
+                s['stage']='style' if any(x['role']=='style_reference' for x in s.get('materials',[])) else 'assets';s['status']='ready'
         elif action=='configure':
             destination=req['data']['output_folder']
             if not Path(destination).is_absolute(): raise ValueError('Output folder must be absolute')
             s.setdefault('project',{})['output_folder']=str(Path(destination).resolve())
+        elif action=='detach_character_references':
+            if s['stage'] not in ('alignment','scenes','assets','style','style_review'):
+                raise ValueError('Create a revision before changing references after rendering')
+            s['materials']=[m for m in s.get('materials',[]) if m.get('role')!='character_reference']
         elif action=='attach':
             if s['stage'] not in ('alignment','scenes','assets','style','style_review'): raise ValueError('Create a revision to change rendered material')
             records=req.get('data',{}).get('materials',[])
@@ -418,8 +443,10 @@ def _dispatch(req,db):
                     s['asr_tail_gap']=round(max(0,s['duration']-words[-1]['end']),3)
                     s['stage']='transcript_review';s['status']='needs_review'
                 else:
-                    s['stage']='scenes'
-                    if s['scenes']: s['scenes']=scene_map(s,s['scenes'],words); s['stage']='style' if any(x['role']=='style_reference' for x in s.get('materials',[])) else 'assets'
+                    s['stage']='scenes'; s['status']='ready'
+                    if s['scenes']:
+                        s['scenes']=scene_map(s,s['scenes'],words)
+                        s['stage']='style' if any(x['role']=='style_reference' for x in s.get('materials',[])) else 'assets'
             elif s['stage']=='assets' and s['mode']=='named_clips':
                 assets=[]
                 for scene in s['scenes']:
@@ -455,7 +482,9 @@ def _dispatch(req,db):
                     if s.get('asr_tail_gap',0)>2 and data.get('audio_tail_verified') is not True:
                         raise ValueError('WhisperX ASR missed the audio tail; submit corrected transcript or explicitly verify the tail contains no speech')
                     s['transcript_review']=data;s['stage']='scenes';s['status']='ready'
-                    if s['scenes']: s['scenes']=scene_map(s,s['scenes'],s['words']);s['stage']='style' if any(x['role']=='style_reference' for x in s.get('materials',[])) else 'assets'
+                    if s['scenes']:
+                        s['scenes']=scene_map(s,s['scenes'],s['words'])
+                        s['stage']='style' if any(x['role']=='style_reference' for x in s.get('materials',[])) else 'assets'
                 else: raise ValueError('Review the ASR transcript against audio or submit corrected exact spoken words')
             elif s['stage']=='scenes': s['scenes']=scene_map(s,data['scenes'],s['words']); s['stage']='style' if any(x['role']=='style_reference' for x in s.get('materials',[])) else 'assets'
             elif s['stage']=='style': materials.blueprint(s,data)
@@ -466,7 +495,12 @@ def _dispatch(req,db):
                     if materials.sha(s['style_blueprint']['sample_path'])!=s['style_blueprint']['sample_hash']: raise ValueError('Style sample changed; submit blueprint again')
                     s['style_review']=data; s['stage']='assets'; s['status']='ready'
             elif s['stage']=='assets':
-                selected=assets_map(s,data['assets']); layers=[]
+                if data.get('flow_project_zip'):
+                    if s['mode']!='ai_video': raise ValueError('Flow project ZIP import requires AI video mode')
+                    assets=flow_project_zip.import_scene_zip(data['flow_project_zip'],s['scenes'],DATA/s['id']/'imports')
+                else:
+                    assets=data['assets']
+                selected=assets_map(s,assets); layers=[]
                 for layer in data.get('audio_layers',[]):
                     p=str(Path(layer['path']).resolve(strict=True));info=probe(p)
                     if not any(x['codec_type']=='audio' for x in info['streams']): raise ValueError('Soundtrack has no audio')

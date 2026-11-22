@@ -1,0 +1,1597 @@
+{
+  "version": "10.0.0",
+  "updated_at": "2026-11-20",
+  "engines_16": [
+    {
+      "id": "ravix-flow",
+      "name": "RAVIX Flow",
+      "category": "Visual Generation",
+      "badge": "Core Engine",
+      "hindi_desc": "Google Flow ब्राउज़र एक्सटेंशन के माध्यम से ऑल-इन-वन सिनेमैटिक इमेज और वीडियो जनरेशन।",
+      "full_desc": "High-fidelity generative visual engine connected via Brave/Chrome to active Google Flow session at 127.0.0.1:17841. Supports Agent Mode (multi-prompt autonomous scene dispatch, camera direction, and auto-download) and Direct Mode (instant single-prompt preview). Supports all aspect ratios: 16:9, 9:16, 1:1, 3:4, 4:3, 21:9.",
+      "capabilities": [
+        "Autonomous multi-card scene generation with exact Scene XX mapping",
+        "Hollywood lenses, Panavision 35mm anamorphic, volumetric god-rays",
+        "Character reference tagging and style consistency pinning",
+        "Automatic deterministic asset renaming (scene_01.webp, scene_02.mp4...)",
+        "Zero-latency WebSocket & HTTP sync with live Google Flow HUD"
+      ],
+      "interface": "MCP tools: flow_agent_generate, flow_generate, flow_get_job | HTTP: POST http://127.0.0.1:17841/flow_agent_generate",
+      "syntax": "flow_agent_generate(message=\"Scene 01: [Cinematic Prompt]\", media_type=\"image\"|\"video\", aspect_ratio=\"16:9\")"
+    },
+    {
+      "id": "whisperx",
+      "name": "WhisperX",
+      "category": "Speech Alignment",
+      "badge": "Core Engine",
+      "hindi_desc": "स्क्रिप्ट और वॉइसओवर ऑडियो के बीच मिलीसेकंड-सटीक शब्द-स्तरीय टाइमस्टैम्प्स (Forced Alignment)।",
+      "full_desc": "Forced audio-text alignment engine running in an isolated local runtime (RAVIX AI Models/WhisperX-Fast). Extracts exact millisecond start/end boundaries and confidence scores for every spoken word in Hindi, English, and multilingual voiceovers.",
+      "capabilities": [
+        "Millisecond-accurate word boundaries without ASR hallucination",
+        "Exact spoken script enforcement (phoneme and word-level forced alignment)",
+        "Automatic SRT subtitle generation with word-by-word highlight timings",
+        "Isolated local CPU/GPU torch environment without external cloud dependencies"
+      ],
+      "interface": "CLI: python whisperx_runner.py request.json | Python: video_pipeline.run_word_level_alignment()",
+      "syntax": "video_pipeline.run_word_level_alignment(audio_path=\"vo.wav\", output_json=\"words.json\", transcript=script_text, language=\"hi\")"
+    },
+    {
+      "id": "hyperframes",
+      "name": "HyperFrames",
+      "category": "Motion Graphics",
+      "badge": "Core Engine",
+      "hindi_desc": "HTML5, Canvas 2D और GSAP कोड-संचालित मोशन ग्राफिक्स, काइनेटिक टाइपोग्राफी और वीडियो कंपोज़िशन।",
+      "full_desc": "Deterministic vector animation and motion composition studio. Renders 60fps typography, kinetic title cards, maps, counters, charts, and 3D parallax without heavy GPU overhead. Completely editable in code.",
+      "capabilities": [
+        "Vector live-rigging and keyframe animation via GSAP and Canvas 2D",
+        "High-contrast editorial typography and animated diagram rendering",
+        "Zero-flicker frame-by-frame deterministic rendering",
+        "Real-time visual preview frame capture and timeline inspection"
+      ],
+      "interface": "MCP tool: ravix_hyperframes | UI: hyperframes-editor.html",
+      "syntax": "ravix_hyperframes(action=\"configure\"|\"render\"|\"timeline\", request_id=\"req_01\", ...)"
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract",
+      "category": "Video Engine",
+      "badge": "Core Engine",
+      "hindi_desc": "लोकल वीडियो एडिटिंग, नेटिव एडिटेबल इफेक्ट्स और ट्रांज़िशन रेंडरिंग इंजन।",
+      "full_desc": "RAVIX private local editing and rendering engine (v0.4.0). Builds native project manifests, manages render passes, applies customizable procedural visual effects, and exports verified video deliverables.",
+      "capabilities": [
+        "Manifest-based multi-track video timeline compilation",
+        "Procedural camera moves, zooms, color grades, and grain integration",
+        "Verified offline video rendering with frame-accurate validation",
+        "Handoff packages to Premiere Pro with same-edit verification"
+      ],
+      "interface": "MCP tool: ravix_tesseract | CLI: Tesseract.exe",
+      "syntax": "ravix_tesseract(action=\"plan\"|\"build\"|\"verify\", manifest_path=\"...\", request_id=\"req_01\")"
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "category": "Media Assembly",
+      "badge": "Core Engine",
+      "hindi_desc": "वीडियो सीन्स को जोड़ना, वॉइसओवर के साथ एलास्टिक टाइम-सिंक, क्रॉप/स्केल और फाइनल MP4 एन्कोडिंग।",
+      "full_desc": "High-performance video assembly and encoding engine. Stretches or trims scene clips to match WhisperX word durations (Elastic Time-Sync), handles resolution conform, scales, crops, and encodes high-bitrate H.264/AAC MP4 delivery masters. (Note: Old offline SFX has been completely removed; sound effects are handled by Real-SFX and Earshot AI).",
+      "capabilities": [
+        "Smart Elastic Time-Sync: smooth setpts stretch or trim to voiceover duration",
+        "Ken Burns pan & zoom generation for still image assets",
+        "Resolution conforming and 60fps/30fps cadence standardization",
+        "Lossless stream concatenation and multi-track audio multiplexing"
+      ],
+      "interface": "CLI: ffmpeg.exe | Python: video_pipeline.assemble_final_video()",
+      "syntax": "video_pipeline.assemble_final_video(synced_clips=[\"s1.mp4\", \"s2.mp4\"], voiceover_path=\"vo.wav\", final_output=\"master_v1.mp4\")"
+    },
+    {
+      "id": "real-sfx",
+      "name": "Real-SFX",
+      "category": "Audio & Sound",
+      "badge": "Core Engine",
+      "hindi_desc": "फ़्रेम-एक्यूरेट मोशन वीडियो साउंड डिज़ाइनर और 99+ Kenney CC0 रियल साउंड लाइब्रेरी।",
+      "full_desc": "Specialized real recorded sound design tool. Analyzes motion keyframes, scene cuts, and text animations, then matches them with curated Kenney CC0 and recorded UI sound libraries (whooshes, impacts, pops, chimes, paper slides). Exports stems for Premiere Pro.",
+      "capabilities": [
+        "Snap SFX to musical beats and speech boundaries",
+        "Contextual sound searching across verified CC0 categories",
+        "Frame-accurate sound effect cue alignment",
+        "Multi-stem audio export (WAV stems for impacts, risers, foley, UI)"
+      ],
+      "interface": "Bridge: Tools/sfx_bridge.py | Model: RAVIX AI Models/Real-SFX",
+      "syntax": "python Tools/sfx_bridge.py status"
+    },
+    {
+      "id": "earshot-ai",
+      "name": "Earshot AI",
+      "category": "Audio & Sound",
+      "badge": "Core Engine",
+      "hindi_desc": "252+ प्रोसीज़रल साउंड मॉडल्स और AI ऑडियो परसेप्शन वाला साउंड फ़ोर्ज।",
+      "full_desc": "Procedural AI sound design engine with 252+ bank models. Synthesizes tailored audio cues on demand (deep whooshes, mechanical clicks, cinematic stings, laser impacts, heavy risers) with exact duration, peak dB, and sample rate control.",
+      "capabilities": [
+        "252 procedural bank sound models rendered directly to 48kHz WAV",
+        "Exact onset and duration configuration",
+        "Real-time audio sync verification and perceptual analysis",
+        "Automatic caching in Data/sfx_cache/earshot/"
+      ],
+      "interface": "Bridge: Tools/sfx_bridge.py | CLI: python Tools/sfx_bridge.py forge <sound_id>",
+      "syntax": "python Tools/sfx_bridge.py forge whoosh_big/jet --out impact.wav"
+    },
+    {
+      "id": "openverse",
+      "name": "Openverse CC0",
+      "category": "Stock Media",
+      "badge": "Core Engine",
+      "hindi_desc": "5.2M+ रॉयल्टी-फ्री क्रिएटिव कॉमन्स CC0 स्टॉक इमेजेस और ओरिजिनल ऑडियो एसेट सर्च।",
+      "full_desc": "Automated client for Openverse API indexing over 5.2 million public domain and CC0 licensed media files across Jamendo, Wikimedia Commons, and Freesound. Provides automated attribution metadata.",
+      "capabilities": [
+        "Natural language media search with license verification",
+        "Automated high-res asset download directly to project assets",
+        "Provenance and attribution record extraction"
+      ],
+      "interface": "Client: Tools/openverse_client.py",
+      "syntax": "python Tools/openverse_client.py search \"forest documentary\" --type image"
+    },
+    {
+      "id": "ravix-speech",
+      "name": "RAVIX Speech",
+      "category": "Speech Synthesis",
+      "badge": "Core Engine",
+      "hindi_desc": "Gemini 3.8 Flash TTS / AI Studio Speech Bridge (Port 17842) - मल्टी-स्पीकर डायलॉग और वॉइसओवर।",
+      "full_desc": "High-fidelity natural Hindi/English speech synthesis engine powered by Gemini 3.8 Flash TTS via Google AI Studio bridge. Generates 24 kHz 16-bit PCM WAV master dialogue tracks with multi-character casting and cinematic vocal styles.",
+      "capabilities": [
+        "Screenplay multi-speaker blocks (e.g., Algenib, Achird, Aoede voices)",
+        "Cinematic style performance directions (dramatic, whispered, heroic)",
+        "24 kHz mono 16-bit uncompressed WAV master delivery",
+        "Automated setup and run queue polling"
+      ],
+      "interface": "MCP tool: ravix_speech | Bridge: port 17842",
+      "syntax": "ravix_speech(action=\"setup_and_run\", turns=[{\"speaker\": \"Narrator\", \"text\": \"...\", \"voice\": \"Algenib\"}])"
+    },
+    {
+      "id": "silero-vad",
+      "name": "Silero VAD",
+      "category": "Audio Pacing",
+      "badge": "Core Engine",
+      "hindi_desc": "वॉइसओवर में साइलेंस, सांस के पॉज़ और स्पीच एक्टिविटी का मिलीसेकंड डिटेक्शन।",
+      "full_desc": "Silero VAD v5 ONNX model running locally to detect speech activity intervals and natural silence pauses. Used to calculate pacing cuts and natural breathing rhythms for fast-paced documentary and reel edits.",
+      "capabilities": [
+        "Millisecond voice activity detection (<5ms latency)",
+        "Silence interval boundary extraction",
+        "Pacing markers generation without clipping word edges"
+      ],
+      "interface": "CLI / Python in VideoTools/audio",
+      "syntax": "python VideoTools/audio/silence_detect.py --audio vo.wav --threshold 0.5"
+    },
+    {
+      "id": "cutout-matting",
+      "name": "Cutout & Matting",
+      "category": "Computer Vision",
+      "badge": "Core Engine",
+      "hindi_desc": "मल्टी-टियर बैकग्राउंड रिमूवल और ट्रांसपेरेंट अल्फा लेयर जनरेटर (Flat-Key, MediaPipe, RVM, BiRefNet)।",
+      "full_desc": "Tiered visual matting pipeline: Tier 0 Flat-key (<1ms for solid magenta #FF00FF), Tier 1 MediaPipe (<15ms), Tier 2 RVM/MODNet DirectML video matting, Tier 3 BiRefNet_lite studio HD. Creates transparent PNGs and video alpha streams.",
+      "capabilities": [
+        "Ultra-fast flat magenta keying without model load",
+        "High-detail edge preservation for hair and fine objects",
+        "Temporal zero-flicker video matting",
+        "Persistent disk cache for transparent assets"
+      ],
+      "interface": "Python: video_pipeline.remove_bg_cutout(img, out_png) | rembg",
+      "syntax": "video_pipeline.remove_bg_cutout(\"input.jpg\", \"output.png\")"
+    },
+    {
+      "id": "awesome-prompts",
+      "name": "Awesome Prompts",
+      "category": "Prompt Engineering",
+      "badge": "Core Engine",
+      "hindi_desc": "गूगल फ्लो, वीओ, वैन, क्लिंग, मिडजर्नी के लिए हॉलीवुड कैमरा, लेंस और लाइटिंग रेसिपी लाइब्रेरी।",
+      "full_desc": "Curated database of cinematic prompt templates, camera rigs, lens focal lengths (Panavision, Cooke S4, IMAX 70mm), volumetric lighting setups, and motion formulas for generative video and image models.",
+      "capabilities": [
+        "Hollywood lens and composition formula injection",
+        "Zero-distortion camera angle prompting",
+        "Genre-specific style packs (Devotional, Retro Mystery, Vox Explainer)"
+      ],
+      "interface": "Catalog: RAVIX AI Models/awesome-image-video-prompts",
+      "syntax": "Loaded automatically during scene prompt expansion"
+    },
+    {
+      "id": "agent-browser",
+      "name": "Agent Browser",
+      "category": "Browser Automation",
+      "badge": "Core Engine",
+      "hindi_desc": "हेडलेस व लाइव ब्राउज़र ऑटोमेशन ब्रिज (CDP / Playwright)।",
+      "full_desc": "Headless and GUI browser automation bridge powered by Chrome DevTools Protocol. Operates web portals, downloads generated assets, and verifies remote web application states when direct APIs do not exist.",
+      "capabilities": [
+        "Isolated CDP browser instance control",
+        "DOM element inspection, click, text fill, and form submission",
+        "Asset download monitoring and screenshot verification"
+      ],
+      "interface": "Bridge: Tools/agent_browser_bridge.py",
+      "syntax": "python Tools/agent_browser_bridge.py --action navigate --url \"...\""
+    },
+    {
+      "id": "agent-desktop",
+      "name": "Agent Desktop",
+      "category": "Windows Automation",
+      "badge": "Core Engine",
+      "hindi_desc": "Windows नेटिव डेस्कटॉप ऐप्लीकेशन्स के साथ सीधा इंटरेक्शन ब्रिज।",
+      "full_desc": "Native Windows UI Automation bridge. Interacts with desktop applications, manages window focus, triggers system hotkeys, and reads local application state when no CLI exists.",
+      "capabilities": [
+        "Windows UI Automation control tree inspection",
+        "Native window focusing and control invocation",
+        "Application status monitoring"
+      ],
+      "interface": "Bridge: Tools/agent_desktop_bridge.py",
+      "syntax": "python Tools/agent_desktop_bridge.py --window \"RAVIX\" --action focus"
+    },
+    {
+      "id": "agent-skills",
+      "name": "Agent Skills",
+      "category": "Creative Direction",
+      "badge": "Core Engine",
+      "hindi_desc": "मॉड्यूलर क्रिएटिव डायरेक्शन और विजुअल स्टाइल गाइड्स (Retro Mystery, Vox, Devotional)।",
+      "full_desc": "Package-based production instructions and visual grammar definitions. Dictates pacing, font hierarchy, color palettes, camera motion, and editorial rules for specific video genres.",
+      "capabilities": [
+        "Genre-specific visual style contracts (e.g. Vox Explainer, Retro Mystery)",
+        "Strict negative constraints (no slide cards, no scene numbers in video)",
+        "Step-by-step scene breakdown templates"
+      ],
+      "interface": "Directory: Visual Styles/ | style_packages.py",
+      "syntax": "style_packages.route({\"brief\": \"Vox style documentary\"})"
+    },
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp + curl_cffi + gallery-dl + FFmpeg",
+      "category": "Media & Reference Ingestion",
+      "badge": "Quad-Core Engine",
+      "hindi_desc": "ऑल-इन-वन मीडिया डाउनलोडर: yt-dlp (वीडियो), curl_cffi (Cloudflare/Anti-Bot बायपास), gallery-dl (इमेज/एल्बम गैलरी), और FFmpeg (4K/1080p ऑडियो-वीडियो मक्सिंग)।",
+      "full_desc": "Unified Quad-Engine media ingestion system for RAVIX. Combines yt-dlp for video/audio streams, curl_cffi for real-browser TLS JA3/JA4 impersonation to bypass Cloudflare 403 blocks and anti-bot checks, gallery-dl for full-resolution image galleries/albums (Pinterest, ArtStation, Instagram photo carousels), and FFmpeg for high-fidelity stream muxing and format conversion.",
+      "capabilities": [
+        "Seamless Video Extraction: 4K, 1080p, 60fps from YouTube, TikTok, Reels, Twitter/X, Vimeo",
+        "Anti-Bot & Cloudflare Bypass: Real-browser TLS impersonation via curl_cffi (--impersonate chrome)",
+        "Image & Album Downloader: High-res gallery scraping via gallery-dl (Pinterest, ArtStation, Carousels)",
+        "Automatic Stream Muxing: Merges split video + audio streams into pristine MP4 via FFmpeg 9.0",
+        "Smart Routing: Automatically routes videos to yt-dlp and photo galleries to gallery-dl with fallback",
+        "One-click CLI & Python API: Callable instantly from terminal, python scripts, or AI agents"
+      ],
+      "interface": "CLI: python Tools/ravix_media_downloader.py <URL> [OUTPUT_DIR] [auto|video|image] | Tools\\ravix-download.cmd",
+      "syntax": "download_media(url=\"https://...\", output_dir=\"C:\\\\Users\\\\ranja\\\\Downloads\", media_type=\"auto\")"
+    }
+  ],
+  "modules_8": [
+    {
+      "name": "Silence Cleaner",
+      "location": "AutoEditor / silence-cleaner",
+      "description": "Auto-Editor based lossless local audio pause remover. Offers Natural mode (preserves breathing room) and Tight mode (fast-paced gaps) without re-encoding quality loss."
+    },
+    {
+      "name": "Metadata Cleaner",
+      "location": "MetadataCleaner",
+      "description": "Cleans EXIF, XMP, IPTC, and provenance tracking metadata from rendered images and footage, saving clean numbered copies to Downloads."
+    },
+    {
+      "name": "Video Bitrate",
+      "location": "VideoBitrate",
+      "description": "Two-pass target Mbps H.264 video exporter. Conforms output files to exact streaming, broadcast, or social media bitrate constraints while preserving master resolution."
+    },
+    {
+      "name": "RAVIX Studio (Premiere Pro CEP)",
+      "location": "com.ravix.studio / cep_panel",
+      "description": "The Adobe Premiere Pro CEP extension and Direct Timeline Bridge running at 127.0.0.1:17841. Directly compiles multi-track sequences with zoom, color, audio ducking, and editable SRT captions."
+    },
+    {
+      "name": "Video Creator",
+      "location": "video-creator.html / video-creator.js",
+      "description": "Full interactive visual timeline storyboard editor in the RAVIX desktop application. Handles scene planning, asset drops, timing adjustments, and project resumes."
+    },
+    {
+      "name": "Voice Timing",
+      "location": "voice_timing.py / voice-timing-export.js",
+      "description": "Speech cadence analyzer that measures speech tempo, syllables per second, and exports timing sheets for keyframe synchronization."
+    },
+    {
+      "name": "Footage Analysis",
+      "location": "Footage_Analysis",
+      "description": "Analyzes raw camera footage, detects scenes, extracts contact sheets, measures lighting levels, and catalogs usable B-roll."
+    },
+    {
+      "name": "Content Toolkit",
+      "location": "content_toolkit / ravix_content.py",
+      "description": "Core script parser, scene line splitter, preview grid generator, and local asset matcher for multi-scene production pipelines."
+    }
+  ],
+  "connector_tools_31": [
+    {
+      "name": "flow_agent_chat_sync",
+      "desc": "Read live Google Flow Agent chat, failures and card count; optionally send a chat message.",
+      "args": "message (optional string)"
+    },
+    {
+      "name": "flow_agent_generate",
+      "desc": "Immediately queue RAVIX Flow Agent Mode generation. Explicit media_type ('image' or 'video') is required.",
+      "args": "message, media_type, aspect_ratio (optional)"
+    },
+    {
+      "name": "flow_agent_status",
+      "desc": "Get Flow Agent job status and downloaded file path with RAVIX Studio timeline handoff hint.",
+      "args": "run_id"
+    },
+    {
+      "name": "flow_asset_action_status",
+      "desc": "Check a queued tag or rename action status by action_id.",
+      "args": "action_id"
+    },
+    {
+      "name": "flow_download_all_scenes",
+      "desc": "Download all project visuals to an exact target folder in sequential order.",
+      "args": "folder, scene_names, indices"
+    },
+    {
+      "name": "flow_extract_zip",
+      "desc": "Extract the latest recent Flow ZIP download into a designated folder under RAVIX Outputs.",
+      "args": "zip_path, dest_folder"
+    },
+    {
+      "name": "flow_generate",
+      "desc": "Queue RAVIX Flow generation in Agent Mode (Direct Mode only on explicit request).",
+      "args": "prompt, media_type, aspect_ratio, mode"
+    },
+    {
+      "name": "flow_get_job",
+      "desc": "Retrieve job result, progress percentage, and final file path for a Flow generation task.",
+      "args": "job_id"
+    },
+    {
+      "name": "flow_guide",
+      "desc": "Read the maintained RAVIX Flow and Google Flow guide for navigation, settings, batches, and debugging.",
+      "args": "none"
+    },
+    {
+      "name": "flow_hud_state",
+      "desc": "Read compact live Google Flow HUD state (active cards, prompt queue, errors) without screenshots.",
+      "args": "none"
+    },
+    {
+      "name": "flow_instant_action",
+      "desc": "Queue an immediate Flow UI action (inspect_ui, click_target, set_target, download_selected_zip).",
+      "args": "action, targetId, value"
+    },
+    {
+      "name": "flow_open_ui_window",
+      "desc": "Open and focus the RAVIX desktop window only when explicitly requested by user.",
+      "args": "none"
+    },
+    {
+      "name": "flow_production_start",
+      "desc": "Start a parallel media production batch across multiple scenes.",
+      "args": "project_name, scenes"
+    },
+    {
+      "name": "flow_production_status",
+      "desc": "Read parallel visual queue and voiceover alignment status for an active production.",
+      "args": "production_id"
+    },
+    {
+      "name": "flow_propose_feature",
+      "desc": "Record a proposed pipeline or UI feature pending user confirmation.",
+      "args": "title, details"
+    },
+    {
+      "name": "flow_rename_asset",
+      "desc": "Rename an asset card in Google Flow using More -> Rename -> Save to match Scene XX ID.",
+      "args": "card_id, new_name"
+    },
+    {
+      "name": "flow_self_heal_backup",
+      "desc": "Back up an application file before performing a self-heal surgical code edit.",
+      "args": "file_path"
+    },
+    {
+      "name": "flow_self_heal_commit",
+      "desc": "Record and finalize a verified self-heal code repair after testing.",
+      "args": "file_path, note"
+    },
+    {
+      "name": "flow_self_heal_diagnose",
+      "desc": "Read compact text diagnostics for the Hub, extensions, and self-heal engine.",
+      "args": "none"
+    },
+    {
+      "name": "flow_smart_generate",
+      "desc": "Intelligent generation with optional character reference consistency tagging and framing.",
+      "args": "prompt, media_type, aspect_ratio, reference_tag"
+    },
+    {
+      "name": "flow_status",
+      "desc": "Check live status of RAVIX desktop hub (17841), browser extension, and Google Flow tab.",
+      "args": "none"
+    },
+    {
+      "name": "flow_tag_asset",
+      "desc": "Attach an existing Flow asset by exact name from card_menu, uploads, or characters.",
+      "args": "tag_name, asset_id"
+    },
+    {
+      "name": "premiere_export_xml_srt",
+      "desc": "Generate Final Cut Pro XML, SRT captions, and JSX timeline package for a project folder.",
+      "args": "project_folder, sequence_name"
+    },
+    {
+      "name": "premiere_install_cep_bridge",
+      "desc": "Install or verify the local Premiere Pro CEP bridge extension (com.ravix.studio).",
+      "args": "none"
+    },
+    {
+      "name": "premiere_live_command",
+      "desc": "Execute direct Adobe Premiere Pro timeline commands via the RAVIX Studio bridge at 127.0.0.1:17841.",
+      "args": "command, args"
+    },
+    {
+      "name": "premiere_same_edit_timeline",
+      "desc": "Trigger 'Same to Same Edit' workflow: builds fully editable Premiere timeline matching reference video.",
+      "args": "mode ('guide'|'plan'|'apply'), manifest_path"
+    },
+    {
+      "name": "ravix_hyperframes",
+      "desc": "Control embedded HyperFrames motion studio for vector animations, typography, and compositing.",
+      "args": "action, request_id, ..."
+    },
+    {
+      "name": "ravix_premiere_catalog",
+      "desc": "Search and invoke the 283 imported Premiere Pro command catalog via RAVIX Studio.",
+      "args": "action ('catalog'|'call'), name, args"
+    },
+    {
+      "name": "ravix_speech",
+      "desc": "Control Google Speech Generation bridge (port 17842) for multi-speaker screenplay TTS.",
+      "args": "action ('status'|'setup_and_run'|'guide'), turns"
+    },
+    {
+      "name": "ravix_tesseract",
+      "desc": "Execute native editing, procedural transitions, and local video rendering via Tesseract engine.",
+      "args": "action, manifest_path, request_id"
+    },
+    {
+      "name": "ravix_workflow",
+      "desc": "Primary orchestrator for video projects in Antigravity and Codex (ai_video, named_clips, footage_edit).",
+      "args": "action ('current'|'guide'|'create'|'advance'|'review'), project_name"
+    },
+    {
+      "name": "ravix_download_media",
+      "desc": "Unified Quad-Engine downloader for video, audio, or image galleries using yt-dlp, curl_cffi (anti-bot bypass), gallery-dl, and FFmpeg.",
+      "args": "url (string, required), output_dir (string, optional), media_type (string \"auto\"|\"video\"|\"image\")"
+    }
+  ],
+  "premiere_commands_283": [
+    {
+      "name": "search_tools",
+      "description": "Search the Premiere tool catalog with a BM25 natural-language query or a regex pattern, then call invoke_tool. Use this instead of expecting 280 editing tools in the MCP tool list. Empty query lists categories. Default 5 matches."
+    },
+    {
+      "name": "get_tool_schema",
+      "description": "Return the full JSON input schema for one Premiere tool name from search_tools. After reading it, call invoke_tool."
+    },
+    {
+      "name": "invoke_tool",
+      "description": "Run a Premiere tool by exact name. Use after search_tools. Hosts that only advertise the small always-on set cannot call trim_clip etc. as top-level MCP tools."
+    },
+    {
+      "name": "adjust_audio_levels",
+      "description": "Adjusts the volume (gain) of an audio clip on the timeline."
+    },
+    {
+      "name": "detect_silence",
+      "description": "Analyzes a media file's audio for silent stretches using ffmpeg's silencedetect filter, run locally via child_process -- NOT via Premiere's scripting API, which has no audio-level/RMS reading capability at all (confirmed: every audio tool in this codebase only writes levels, never reads them). Requires ffmpeg. If it is missing, the result includes nextStep / installCommand: install ffmpeg on this machine (do not ask the user to do it by hand), then retry detect_silence once. This is DETECTION ONLY -- it does not cut or modify anything. Use the returned intervals with split_clip/ripple_delete/razor_timeline_at_time if you want to remove the silence."
+    },
+    {
+      "name": "add_audio_keyframes",
+      "description": "Adds keyframes to audio levels for dynamic volume changes."
+    },
+    {
+      "name": "setup_ducking",
+      "description": "High-level wrapper around add_audio_keyframes that builds a ducking curve from a base level + ducking windows. Computes 4 keyframes per window (pre-fade, duck-in, duck-out, post-fade) plus boundary keyframes at clip start/end. Replaces the manual \"8 keyframes per video\" pattern from Sprint 3. Times are clip-source-time absolute (same convention as add_audio_keyframes)."
+    },
+    {
+      "name": "mute_track",
+      "description": "Mutes or unmutes an entire audio track."
+    },
+    {
+      "name": "apply_audio_effect",
+      "description": "Applies an audio effect to a clip."
+    },
+    {
+      "name": "apply_audio_effect_to_all_clips",
+      "description": "Bulk: applies a single audio effect to ALL audio clips of a sequence in one ExtendScript call. Returns per-clip results. Saves N MCP roundtrips when calibrating or applying same chain."
+    },
+    {
+      "name": "list_project_items",
+      "description": "Lists all media items, bins, and assets in the current Premiere Pro project. Use this to discover available media before performing operations."
+    },
+    {
+      "name": "list_sequences",
+      "description": "Lists all sequences in the current Premiere Pro project with their IDs, names, and basic properties."
+    },
+    {
+      "name": "list_sequence_tracks",
+      "description": "Lists all video and audio tracks in a specific sequence with their properties and clips."
+    },
+    {
+      "name": "get_project_info",
+      "description": "Gets comprehensive information about the current project including name, path, settings, and status."
+    },
+    {
+      "name": "verify_premiere_connection",
+      "description": "Readiness check for Premiere Pro and the MCP Bridge. Call this before any editing tool. If Premiere is installed and not running, this launches it and waits for the CEP panel, which auto-starts the bridge. If it fails, tell the user the nextStep and do not retry other tools."
+    },
+    {
+      "name": "get_capabilities",
+      "description": "Reports the local MCP runtime, installed bridge status, tool/resource/prompt catalog sizes, and supported versus experimental integration surfaces. Includes an npm update check: if update.available is true and not snoozed, give the user update.installCommand (or Later) before editing. Set checkConnection to true to run the read-only live Premiere connection check; otherwise no Premiere request is made."
+    },
+    {
+      "name": "validate_project_for_export",
+      "description": "Runs a non-destructive export readiness audit for the active or requested sequence. Checks timeline content, offline media, missing export preset/output folder inputs, gaps, markers, and basic audio/video track state before an agent queues an export."
+    },
+    {
+      "name": "get_encoder_presets",
+      "description": "Discovers readable user Adobe Media Encoder .epr presets from local AME preset folders. Factory preset enumeration is not claimed complete."
+    },
+    {
+      "name": "list_available_effects",
+      "description": "Lists all available video effects in Premiere Pro."
+    },
+    {
+      "name": "list_available_transitions",
+      "description": "Lists all available video transitions in Premiere Pro."
+    },
+    {
+      "name": "list_available_audio_effects",
+      "description": "Lists all available audio effects in Premiere Pro."
+    },
+    {
+      "name": "list_available_audio_transitions",
+      "description": "Lists all available audio transitions in Premiere Pro."
+    },
+    {
+      "name": "find_project_item_by_name",
+      "description": "Searches for project items by name. Useful for finding media files, sequences, or bins."
+    },
+    {
+      "name": "get_clip_at_position",
+      "description": "Gets the clip at a specific time position on a track."
+    },
+    {
+      "name": "check_offline_media",
+      "description": "Checks all project items and returns a list of any that are offline (missing media)."
+    },
+    {
+      "name": "apply_effect",
+      "description": "Applies a visual or audio effect to a clip, identifies the exact newly created component, and verifies parameter readbacks. A Lumetri \"Input LUT\" string is a .cube or .3dl file path."
+    },
+    {
+      "name": "crop_clip",
+      "description": "Crops a timeline clip using Premiere Pro's built-in Crop video effect. Reuses an existing Crop effect on the clip when present; otherwise adds one. Omitted parameters keep their current/default values."
+    },
+    {
+      "name": "add_transition",
+      "description": "Adds a transition (e.g., cross dissolve) between two adjacent clips on the timeline."
+    },
+    {
+      "name": "add_transition_to_clip",
+      "description": "Adds a transition to the beginning or end of a single clip. Check status and verified in the result: accepted_unverified means Premiere accepted the command but inspection could not prove the edit, so do not retry automatically."
+    },
+    {
+      "name": "batch_add_transitions",
+      "description": "Adds a transition to all clip boundaries on a track. Useful for quickly adding cross dissolves or other transitions between every clip."
+    },
+    {
+      "name": "color_correct",
+      "description": "Applies basic color correction adjustments to a video clip."
+    },
+    {
+      "name": "apply_lut",
+      "description": "Applies a .cube or .3dl file as the Lumetri Color Input LUT on a clip. Returns failure when the file is missing or Premiere does not keep the path."
+    },
+    {
+      "name": "add_keyframe",
+      "description": "Adds a keyframe to a clip component parameter at a specific time."
+    },
+    {
+      "name": "remove_keyframe",
+      "description": "Removes a keyframe from a clip component parameter at a specific time."
+    },
+    {
+      "name": "get_keyframes",
+      "description": "Gets all keyframes for a clip component parameter."
+    },
+    {
+      "name": "export_sequence",
+      "description": "Renders and exports a sequence to a video file. This is for creating the final video."
+    },
+    {
+      "name": "export_frame",
+      "description": "Exports a single frame from a sequence as an image file."
+    },
+    {
+      "name": "add_to_render_queue",
+      "description": "Adds a sequence to the Adobe Media Encoder render queue."
+    },
+    {
+      "name": "get_render_queue_status",
+      "description": "Reports whether render queue monitoring is available. This currently returns guidance for Adobe Media Encoder rather than live queue telemetry."
+    },
+    {
+      "name": "export_as_fcp_xml",
+      "description": "Exports a sequence as Final Cut Pro XML."
+    },
+    {
+      "name": "export_aaf",
+      "description": "Exports a sequence as an AAF file for interchange with other editing/audio applications."
+    },
+    {
+      "name": "add_text_overlay",
+      "description": "Adds a text overlay from a Motion Graphics Template. Premiere cannot create titles from text alone â€” mogrtPath is required (a .mogrt file). Without it this tool fails immediately and must not be retried. Supports up to 4 text fields (text, text2, text3, text4) on the Nth AE.ADBE Text component."
+    },
+    {
+      "name": "import_mogrt",
+      "description": "Imports a Motion Graphics Template (.mogrt) file into a sequence."
+    },
+    {
+      "name": "import_mogrt_from_library",
+      "description": "Imports a Motion Graphics Template from a Creative Cloud Library."
+    },
+    {
+      "name": "add_marker",
+      "description": "Adds a marker to the specified sequence for navigation or notes. The sequence does not have to be the active one."
+    },
+    {
+      "name": "delete_marker",
+      "description": "Deletes a marker from the specified sequence. The sequence does not have to be the active one."
+    },
+    {
+      "name": "update_marker",
+      "description": "Updates an existing marker's properties in the specified sequence. The sequence does not have to be the active one."
+    },
+    {
+      "name": "list_markers",
+      "description": "Lists all markers in the specified sequence. The sequence does not have to be the active one."
+    },
+    {
+      "name": "import_media",
+      "description": "Imports a media file (video, audio, image) into the current Premiere Pro project."
+    },
+    {
+      "name": "import_fcp_xml",
+      "description": "Imports a Final Cut Pro 7 XML (XMEML) file into the current project. Premiere creates a new sequence with the cuts/clips defined in the XML. The import requests Premiere UI suppression, but malformed or unsupported XML can still be rejected by Premiere. Use legacy FCP7 XML, not modern FCPXML 1.x from Final Cut Pro X."
+    },
+    {
+      "name": "import_edl",
+      "description": "Reports that CMX 3600 EDL import is unavailable through this dialog-safe MCP server. Premiere's EDL API opens an interactive sequence/source-media dialog that blocks CEP. Use import_fcp_xml for unattended timeline interchange instead."
+    },
+    {
+      "name": "import_folder",
+      "description": "Imports all media files from a folder into the current Premiere Pro project."
+    },
+    {
+      "name": "import_sequences_from_project",
+      "description": "Imports sequences from another Premiere Pro project file."
+    },
+    {
+      "name": "create_project",
+      "description": "Creates a new Adobe Premiere Pro project. Use this when the user wants to start a new video editing project from scratch."
+    },
+    {
+      "name": "open_project",
+      "description": "Opens an existing Adobe Premiere Pro project from a specified file path."
+    },
+    {
+      "name": "save_project",
+      "description": "Saves the currently active Adobe Premiere Pro project."
+    },
+    {
+      "name": "save_project_as",
+      "description": "Saves the current project with a new name and location."
+    },
+    {
+      "name": "create_bin",
+      "description": "Creates a new bin (folder) in the project panel to organize media."
+    },
+    {
+      "name": "move_item_to_bin",
+      "description": "Moves a project item into a different bin (folder)."
+    },
+    {
+      "name": "rename_project_item",
+      "description": "Renames a project item (sequence, bin, clip) by setting its name. Use this when duplicate_sequence does not propagate the new name to the project panel."
+    },
+    {
+      "name": "create_subclip",
+      "description": "Creates a subclip from a project item with specified in/out points."
+    },
+    {
+      "name": "relink_media",
+      "description": "Relinks an offline or moved media file to a new file path."
+    },
+    {
+      "name": "set_color_label",
+      "description": "Sets the color label on a project item."
+    },
+    {
+      "name": "get_color_label",
+      "description": "Gets the color label index of a project item."
+    },
+    {
+      "name": "get_metadata",
+      "description": "Gets project metadata and XMP metadata for a project item."
+    },
+    {
+      "name": "set_metadata",
+      "description": "Sets a project metadata value on a project item."
+    },
+    {
+      "name": "get_footage_interpretation",
+      "description": "Gets the footage interpretation settings (frame rate, pixel aspect ratio, field type, etc.) for a project item."
+    },
+    {
+      "name": "set_footage_interpretation",
+      "description": "Sets footage interpretation settings (frame rate, pixel aspect ratio) for a project item."
+    },
+    {
+      "name": "consolidate_duplicates",
+      "description": "Consolidates duplicate media items in the project."
+    },
+    {
+      "name": "refresh_media",
+      "description": "Refreshes the media for a project item, reloading it from disk."
+    },
+    {
+      "name": "manage_proxies",
+      "description": "Checks proxy status, attaches a proxy file, or gets the proxy path for a project item."
+    },
+    {
+      "name": "undo",
+      "description": "Performs an undo operation in Premiere Pro."
+    },
+    {
+      "name": "create_sequence",
+      "description": "Creates a new sequence from a specific installed .sqpreset file without opening Premiere's New Sequence dialog. For footage-driven edits, prefer create_sequence_from_clips; for an empty copy of an existing sequence, use duplicate_sequence with clearContents=true."
+    },
+    {
+      "name": "duplicate_sequence",
+      "description": "Creates a copy of an existing sequence with a new name. Set clearContents=true to get an EMPTY copy that inherits the source sequence's exact settings (frame rate, resolution, track layout) â€” the reliable way to auto-create a correctly-specced blank target, since create_sequence ignores frame rate."
+    },
+    {
+      "name": "delete_sequence",
+      "description": "Deletes a sequence from the project."
+    },
+    {
+      "name": "get_sequence_settings",
+      "description": "Gets the settings for a sequence (resolution, framerate, etc.)."
+    },
+    {
+      "name": "set_sequence_settings",
+      "description": "Updates sequence settings. Applies width, height, frameRate and pixelAspectRatio, reads the values back afterwards, and reports any field Premiere accepted but did not actually change. Frame size CAN be changed after creation, contrary to an earlier note in this codebase."
+    },
+    {
+      "name": "set_active_sequence",
+      "description": "Sets the active sequence in the project."
+    },
+    {
+      "name": "get_active_sequence",
+      "description": "Gets information about the currently active sequence."
+    },
+    {
+      "name": "auto_reframe_sequence",
+      "description": "Automatically reframes a sequence to a new aspect ratio using AI-powered motion tracking."
+    },
+    {
+      "name": "create_subsequence",
+      "description": "Creates a subsequence from the in/out points of a sequence."
+    },
+    {
+      "name": "set_sequence_in_out_points",
+      "description": "Sets the in and/or out points on a sequence timeline."
+    },
+    {
+      "name": "get_sequence_in_out_points",
+      "description": "Gets the in and out points of a sequence timeline."
+    },
+    {
+      "name": "set_work_area",
+      "description": "Sets the work area in/out points for a sequence."
+    },
+    {
+      "name": "get_work_area",
+      "description": "Gets the work area in/out points for a sequence."
+    },
+    {
+      "name": "create_caption_track",
+      "description": "Creates a caption track on a sequence from an imported caption/subtitle file (e.g. an .srt imported via import_media). Pass the SRT project item ID directly."
+    },
+    {
+      "name": "read_sequence_captions",
+      "description": "Reads caption tracks of a sequence, returning each caption clip as { start, end, text } in seconds. IMPORTANT: Premiere Pro exposes no caption-read API in its scripting DOM, so in practice this returns trackCount:0 / captions:[] even when the sequence HAS a working caption track. The response field captionReadSupported:false (plus note) signals this â€” a 0 result does NOT mean the sequence has no captions. To read cue text/timing, parse the source .srt file directly instead."
+    },
+    {
+      "name": "add_to_timeline",
+      "description": "Adds a media clip from the project panel to a sequence timeline at a specific track and time."
+    },
+    {
+      "name": "add_to_timeline_batch",
+      "description": "Places MANY clips onto one sequence in a single round-trip â€” the fast path for rebuilding a whole edit (e.g. a Descript/EDL stringout). Equivalent to calling add_to_timeline (overwrite) once per clip, but ~50x faster because it loops inside one ExtendScript pass instead of one file round-trip per clip. Each clip supports per-clip linkAudio and sourceInPoint/sourceOutPoint (Source-monitor in/out). Returns a per-clip result array so one bad clip does not sink the batch, plus an aggregate status: top-level success is true ONLY when every clip placed; status is \"success\" | \"partial\" | \"failure\" with placed/failed/total counts."
+    },
+    {
+      "name": "remove_from_timeline",
+      "description": "Removes a clip from the timeline. Pass sequenceId when the clip ID came from list_sequence_tracks for a non-active sequence."
+    },
+    {
+      "name": "move_clip",
+      "description": "Moves a clip along the timeline, keeping it on its current track. To change tracks, use move_clip_to_track: that call restores source in/out after a remove-and-reinsert, refuses an occupied destination unless overwrite is true, and gives the clip a new id."
+    },
+    {
+      "name": "trim_clip",
+      "description": "Adjusts the in and out points of a clip on the timeline, effectively shortening it."
+    },
+    {
+      "name": "split_clip",
+      "description": "Splits a clip at a specific time point, creating two separate clips."
+    },
+    {
+      "name": "razor_timeline_at_time",
+      "description": "Cuts across multiple tracks in a sequence at an absolute timeline time. If no track arrays are provided, all video and audio tracks are cut."
+    },
+    {
+      "name": "duplicate_clip",
+      "description": "Duplicates a clip on the timeline."
+    },
+    {
+      "name": "reverse_clip",
+      "description": "Reverses the playback of a clip."
+    },
+    {
+      "name": "enable_disable_clip",
+      "description": "Enables or disables a clip on the timeline."
+    },
+    {
+      "name": "replace_clip",
+      "description": "Replaces a clip on the timeline with another media item."
+    },
+    {
+      "name": "get_clip_properties",
+      "description": "Gets detailed properties of a clip, INCLUDING current Motion values (opacity/scale/rotation/position). Position is returned both normalized (0..1) and in PIXELS (`motion.position`, using the sequence frame size) so you can verify or copy framing without exporting a frame. Pass sequenceId when the clip ID came from list_sequence_tracks for a non-active sequence."
+    },
+    {
+      "name": "set_clip_properties",
+      "description": "Sets Motion properties of a clip (opacity, scale, rotation, position)."
+    },
+    {
+      "name": "set_clip_properties_batch",
+      "description": "Applies Motion properties (opacity/scale/rotation/position) to MANY clips in a single round-trip â€” the fast path for per-speaker framing across a whole rebuilt edit. ~50x faster than one set_clip_properties call per clip. Returns a per-clip result array; each result carries an `applied` map ({opacity,scale,rotation,position}) and `success` is true only when EVERY requested property was actually found and set (a missing Motion property is reported, not silently ignored)."
+    },
+    {
+      "name": "stabilize_clip",
+      "description": "Applies video stabilization to reduce camera shake."
+    },
+    {
+      "name": "speed_change",
+      "description": "Changes the playback speed of a clip."
+    },
+    {
+      "name": "get_playhead_position",
+      "description": "Gets the current playhead (CTI) position in the specified sequence."
+    },
+    {
+      "name": "set_playhead_position",
+      "description": "Sets the playhead (CTI) position in the specified sequence."
+    },
+    {
+      "name": "get_selected_clips",
+      "description": "Gets all currently selected clips in the specified sequence."
+    },
+    {
+      "name": "detect_scene_edits",
+      "description": "Detects scene changes in selected clips and optionally adds cuts or markers."
+    },
+    {
+      "name": "link_audio_video",
+      "description": "Links or unlinks audio and video components of a clip."
+    },
+    {
+      "name": "add_track",
+      "description": "Adds a new video or audio track to the sequence."
+    },
+    {
+      "name": "delete_track",
+      "description": "Deletes a video or audio track from the specified sequence. The sequence does not have to be the active one, but it does have to be open in Premiere: there is no DOM track-deletion API, so this falls through to the QE DOM, which only reaches sequences Premiere has open. A sequence QE cannot address is reported by name rather than deleted from the wrong timeline. Caption track deletion is accepted by the schema but returns an explicit unsupported result because Premiere Pro exposes no caption-track delete/read API to scripting."
+    },
+    {
+      "name": "lock_track",
+      "description": "Locks or unlocks a track to prevent/allow editing. The sequence does not have to be the active one."
+    },
+    {
+      "name": "toggle_track_visibility",
+      "description": "Shows or hides a video track by toggling its output (the eye icon) in the specified sequence. The sequence does not have to be the active one. This is track OUTPUT, not track targeting -- use set_target_track for the V1/A1 patch buttons."
+    },
+    {
+      "name": "build_motion_graphics_demo",
+      "description": "Generates clean demo stills, creates a sequence, lays the shots out on the timeline, adds dissolves, and applies subtle scale animation for a polished minimalist ad-style demo."
+    },
+    {
+      "name": "assemble_product_spot",
+      "description": "Builds a production-oriented promo timeline from real media assets. Supports either template defaults or an explicit clipPlan for LLM-directed pacing, transitions, motion, trims, and per-clip effects."
+    },
+    {
+      "name": "build_brand_spot_from_mogrt_and_assets",
+      "description": "Builds a branded ad assembly from real media assets, supports optional MOGRT overlay, and allows explicit clipPlan control. Default polish is optional so creative direction can come from LLM planning instead of hardcoded passes."
+    },
+    {
+      "name": "find_items_by_media_path",
+      "description": "Premiere Pro expanded operation: find items by media path."
+    },
+    {
+      "name": "get_insertion_bin",
+      "description": "Premiere Pro expanded operation: get insertion bin."
+    },
+    {
+      "name": "get_project_panel_metadata",
+      "description": "Premiere Pro expanded operation: get project panel metadata."
+    },
+    {
+      "name": "get_graphics_white_luminance",
+      "description": "Premiere Pro expanded operation: get graphics white luminance."
+    },
+    {
+      "name": "get_item_info",
+      "description": "Premiere Pro expanded operation: get item info."
+    },
+    {
+      "name": "is_work_area_enabled",
+      "description": "Premiere Pro expanded operation: is work area enabled."
+    },
+    {
+      "name": "get_xmp_metadata",
+      "description": "Premiere Pro expanded operation: get xmp metadata."
+    },
+    {
+      "name": "get_color_space",
+      "description": "Premiere Pro expanded operation: get color space."
+    },
+    {
+      "name": "rename_clip",
+      "description": "Premiere Pro expanded operation: rename clip."
+    },
+    {
+      "name": "get_clip_speed",
+      "description": "Premiere Pro expanded operation: get clip speed."
+    },
+    {
+      "name": "set_clip_selection",
+      "description": "Premiere Pro expanded operation: set clip selection."
+    },
+    {
+      "name": "link_selection",
+      "description": "Premiere Pro expanded operation: link selection."
+    },
+    {
+      "name": "unlink_selection",
+      "description": "Premiere Pro expanded operation: unlink selection."
+    },
+    {
+      "name": "execute_extendscript",
+      "description": "Premiere Pro expanded operation: execute extendscript."
+    },
+    {
+      "name": "evaluate_expression",
+      "description": "Premiere Pro expanded operation: evaluate expression."
+    },
+    {
+      "name": "inspect_dom_object",
+      "description": "Premiere Pro expanded operation: inspect dom object."
+    },
+    {
+      "name": "list_clip_effects",
+      "description": "Premiere Pro expanded operation: list clip effects."
+    },
+    {
+      "name": "get_sequence_structure",
+      "description": "Premiere Pro expanded operation: get sequence structure."
+    },
+    {
+      "name": "get_premiere_state",
+      "description": "Premiere Pro expanded operation: get premiere state."
+    },
+    {
+      "name": "get_full_project_overview",
+      "description": "Premiere Pro expanded operation: get full project overview."
+    },
+    {
+      "name": "get_bin_contents",
+      "description": "Premiere Pro expanded operation: get bin contents."
+    },
+    {
+      "name": "get_full_sequence_info",
+      "description": "Premiere Pro expanded operation: get full sequence info."
+    },
+    {
+      "name": "get_full_clip_info",
+      "description": "Premiere Pro expanded operation: get full clip info."
+    },
+    {
+      "name": "get_project_item_info",
+      "description": "Premiere Pro expanded operation: get project item info."
+    },
+    {
+      "name": "search_project_items",
+      "description": "Premiere Pro expanded operation: search project items."
+    },
+    {
+      "name": "get_timeline_gaps",
+      "description": "Premiere Pro expanded operation: get timeline gaps."
+    },
+    {
+      "name": "get_timeline_summary",
+      "description": "Premiere Pro expanded operation: get timeline summary."
+    },
+    {
+      "name": "get_offline_media",
+      "description": "Premiere Pro expanded operation: get offline media."
+    },
+    {
+      "name": "get_used_media_report",
+      "description": "Premiere Pro expanded operation: get used media report."
+    },
+    {
+      "name": "select_clips_by_name",
+      "description": "Premiere Pro expanded operation: select clips by name."
+    },
+    {
+      "name": "select_all_clips",
+      "description": "Premiere Pro expanded operation: select all clips."
+    },
+    {
+      "name": "deselect_all_clips",
+      "description": "Premiere Pro expanded operation: deselect all clips."
+    },
+    {
+      "name": "select_clips_in_range",
+      "description": "Premiere Pro expanded operation: select clips in range."
+    },
+    {
+      "name": "select_disabled_clips",
+      "description": "Premiere Pro expanded operation: select disabled clips."
+    },
+    {
+      "name": "open_in_source",
+      "description": "Premiere Pro expanded operation: open in source."
+    },
+    {
+      "name": "close_source_monitor",
+      "description": "Premiere Pro expanded operation: close source monitor."
+    },
+    {
+      "name": "close_all_source_clips",
+      "description": "Premiere Pro expanded operation: close all source clips."
+    },
+    {
+      "name": "set_source_in_out",
+      "description": "Premiere Pro expanded operation: set source in out."
+    },
+    {
+      "name": "insert_from_source",
+      "description": "Premiere Pro expanded operation: insert from source."
+    },
+    {
+      "name": "overwrite_from_source",
+      "description": "Premiere Pro expanded operation: overwrite from source."
+    },
+    {
+      "name": "get_source_monitor_info",
+      "description": "Premiere Pro expanded operation: get source monitor info."
+    },
+    {
+      "name": "set_target_track",
+      "description": "Premiere Pro expanded operation: set target track."
+    },
+    {
+      "name": "get_target_tracks",
+      "description": "Premiere Pro expanded operation: get target tracks."
+    },
+    {
+      "name": "rename_track",
+      "description": "Premiere Pro expanded operation: rename track."
+    },
+    {
+      "name": "get_track_info",
+      "description": "Premiere Pro expanded operation: get track info."
+    },
+    {
+      "name": "clear_item_in_out",
+      "description": "Premiere Pro expanded operation: clear item in out."
+    },
+    {
+      "name": "set_item_in_out",
+      "description": "Premiere Pro expanded operation: set item in out."
+    },
+    {
+      "name": "remove_selected_clips",
+      "description": "Premiere Pro expanded operation: remove selected clips."
+    },
+    {
+      "name": "redo",
+      "description": "Premiere Pro expanded operation: redo."
+    },
+    {
+      "name": "multiple_undo",
+      "description": "Premiere Pro expanded operation: multiple undo."
+    },
+    {
+      "name": "get_version_info",
+      "description": "Premiere Pro expanded operation: get version info."
+    },
+    {
+      "name": "get_all_project_paths",
+      "description": "Premiere Pro expanded operation: get all project paths."
+    },
+    {
+      "name": "lift_selection",
+      "description": "Premiere Pro expanded operation: lift selection."
+    },
+    {
+      "name": "extract_selection",
+      "description": "Premiere Pro expanded operation: extract selection."
+    },
+    {
+      "name": "get_project_scratch_disks",
+      "description": "Premiere Pro expanded operation: get project scratch disks."
+    },
+    {
+      "name": "get_sequence_count",
+      "description": "Premiere Pro expanded operation: get sequence count."
+    },
+    {
+      "name": "get_total_clip_count",
+      "description": "Premiere Pro expanded operation: get total clip count."
+    },
+    {
+      "name": "match_frame",
+      "description": "Premiere Pro expanded operation: match frame."
+    },
+    {
+      "name": "ping",
+      "description": "Premiere Pro expanded operation: ping."
+    },
+    {
+      "name": "get_workspaces",
+      "description": "Premiere Pro expanded operation: get workspaces."
+    },
+    {
+      "name": "set_workspace",
+      "description": "Premiere Pro expanded operation: set workspace."
+    },
+    {
+      "name": "play_timeline",
+      "description": "Premiere Pro expanded operation: play timeline."
+    },
+    {
+      "name": "stop_playback",
+      "description": "Premiere Pro expanded operation: stop playback."
+    },
+    {
+      "name": "play_source_monitor",
+      "description": "Premiere Pro expanded operation: play source monitor."
+    },
+    {
+      "name": "get_source_monitor_position",
+      "description": "Premiere Pro expanded operation: get source monitor position."
+    },
+    {
+      "name": "close_project",
+      "description": "Premiere Pro expanded operation: close project."
+    },
+    {
+      "name": "delete_bin",
+      "description": "Premiere Pro expanded operation: delete bin."
+    },
+    {
+      "name": "rename_bin",
+      "description": "Premiere Pro expanded operation: rename bin."
+    },
+    {
+      "name": "create_smart_bin",
+      "description": "Premiere Pro expanded operation: create smart bin."
+    },
+    {
+      "name": "start_batch_encode",
+      "description": "Premiere Pro expanded operation: start batch encode."
+    },
+    {
+      "name": "add_custom_metadata_field",
+      "description": "Premiere Pro expanded operation: add custom metadata field."
+    },
+    {
+      "name": "import_sequences",
+      "description": "Premiere Pro expanded operation: import sequences."
+    },
+    {
+      "name": "create_bars_and_tone",
+      "description": "Premiere Pro expanded operation: create bars and tone."
+    },
+    {
+      "name": "set_transcode_on_ingest",
+      "description": "Premiere Pro expanded operation: set transcode on ingest."
+    },
+    {
+      "name": "set_project_panel_metadata",
+      "description": "Premiere Pro expanded operation: set project panel metadata."
+    },
+    {
+      "name": "set_graphics_white_luminance",
+      "description": "Premiere Pro expanded operation: set graphics white luminance."
+    },
+    {
+      "name": "set_scratch_disk_path",
+      "description": "Premiere Pro expanded operation: set scratch disk path."
+    },
+    {
+      "name": "set_offline",
+      "description": "Premiere Pro expanded operation: set offline."
+    },
+    {
+      "name": "has_proxy",
+      "description": "Premiere Pro expanded operation: has proxy."
+    },
+    {
+      "name": "detach_proxy",
+      "description": "Premiere Pro expanded operation: detach proxy."
+    },
+    {
+      "name": "set_override_frame_rate",
+      "description": "Premiere Pro expanded operation: set override frame rate."
+    },
+    {
+      "name": "set_override_pixel_aspect_ratio",
+      "description": "Premiere Pro expanded operation: set override pixel aspect ratio."
+    },
+    {
+      "name": "set_scale_to_frame_size",
+      "description": "Premiere Pro expanded operation: set scale to frame size."
+    },
+    {
+      "name": "select_item",
+      "description": "Premiere Pro expanded operation: select item."
+    },
+    {
+      "name": "set_start_time",
+      "description": "Premiere Pro expanded operation: set start time."
+    },
+    {
+      "name": "unnest_sequence",
+      "description": "Premiere Pro expanded operation: unnest sequence."
+    },
+    {
+      "name": "create_sequence_from_preset",
+      "description": "Premiere Pro expanded operation: create sequence from preset."
+    },
+    {
+      "name": "attach_custom_property",
+      "description": "Premiere Pro expanded operation: attach custom property."
+    },
+    {
+      "name": "get_export_file_extension",
+      "description": "Premiere Pro expanded operation: get export file extension."
+    },
+    {
+      "name": "set_xmp_metadata",
+      "description": "Premiere Pro expanded operation: set xmp metadata."
+    },
+    {
+      "name": "capture_frame",
+      "description": "Premiere Pro expanded operation: capture frame."
+    },
+    {
+      "name": "export_omf",
+      "description": "Premiere Pro expanded operation: export omf."
+    },
+    {
+      "name": "encode_project_item",
+      "description": "Premiere Pro expanded operation: encode project item."
+    },
+    {
+      "name": "encode_file",
+      "description": "Premiere Pro expanded operation: encode file."
+    },
+    {
+      "name": "ripple_delete",
+      "description": "Premiere Pro expanded operation: ripple delete."
+    },
+    {
+      "name": "roll_edit",
+      "description": "Premiere Pro expanded operation: roll edit."
+    },
+    {
+      "name": "slide_edit",
+      "description": "Premiere Pro expanded operation: slide edit."
+    },
+    {
+      "name": "slip_edit",
+      "description": "Premiere Pro expanded operation: slip edit."
+    },
+    {
+      "name": "move_clip_to_track",
+      "description": "Premiere Pro expanded operation: move clip to track."
+    },
+    {
+      "name": "set_clip_speed_qe",
+      "description": "Premiere Pro expanded operation: set clip speed qe."
+    },
+    {
+      "name": "set_frame_blend",
+      "description": "Premiere Pro expanded operation: set frame blend."
+    },
+    {
+      "name": "set_time_interpolation",
+      "description": "Premiere Pro expanded operation: set time interpolation."
+    },
+    {
+      "name": "overwrite_clip",
+      "description": "Premiere Pro expanded operation: overwrite clip."
+    },
+    {
+      "name": "create_sequence_from_clips",
+      "description": "Premiere Pro expanded operation: create sequence from clips."
+    },
+    {
+      "name": "close_sequence",
+      "description": "Premiere Pro expanded operation: close sequence."
+    },
+    {
+      "name": "export_as_project",
+      "description": "Premiere Pro expanded operation: export as project."
+    },
+    {
+      "name": "set_zero_point",
+      "description": "Premiere Pro expanded operation: set zero point."
+    },
+    {
+      "name": "scene_edit_detection",
+      "description": "Premiere Pro expanded operation: scene edit detection."
+    },
+    {
+      "name": "delete_preview_files",
+      "description": "Premiere Pro expanded operation: delete preview files."
+    },
+    {
+      "name": "add_tracks",
+      "description": "Premiere Pro expanded operation: add tracks."
+    },
+    {
+      "name": "set_color_value",
+      "description": "Premiere Pro expanded operation: set color value."
+    },
+    {
+      "name": "get_clip_adjustment_layer",
+      "description": "Premiere Pro expanded operation: get clip adjustment layer."
+    },
+    {
+      "name": "get_linked_items",
+      "description": "Premiere Pro expanded operation: get linked items."
+    },
+    {
+      "name": "get_mogrt_component",
+      "description": "Premiere Pro expanded operation: get mogrt component."
+    },
+    {
+      "name": "get_effect_properties",
+      "description": "Premiere Pro expanded operation: get effect properties."
+    },
+    {
+      "name": "set_effect_property",
+      "description": "Premiere Pro expanded operation: set effect property."
+    },
+    {
+      "name": "remove_keyframe_range",
+      "description": "Premiere Pro expanded operation: remove keyframe range."
+    },
+    {
+      "name": "set_keyframe_interpolation",
+      "description": "Premiere Pro expanded operation: set keyframe interpolation."
+    },
+    {
+      "name": "get_value_at_time",
+      "description": "Premiere Pro expanded operation: get value at time."
+    },
+    {
+      "name": "select_clips_by_color",
+      "description": "Premiere Pro expanded operation: select clips by color."
+    },
+    {
+      "name": "invert_selection",
+      "description": "Premiere Pro expanded operation: invert selection."
+    },
+    {
+      "name": "copy_effects_between_clips",
+      "description": "Premiere Pro expanded operation: copy effects between clips."
+    },
+    {
+      "name": "copy_effect_values",
+      "description": "Premiere Pro expanded operation: copy effect values."
+    },
+    {
+      "name": "replace_clip_media",
+      "description": "Premiere Pro expanded operation: replace clip media."
+    },
+    {
+      "name": "batch_apply_effect",
+      "description": "Premiere Pro expanded operation: batch apply effect."
+    },
+    {
+      "name": "set_blend_mode",
+      "description": "Premiere Pro expanded operation: set blend mode."
+    },
+    {
+      "name": "set_all_tracks_targeted",
+      "description": "Premiere Pro expanded operation: set all tracks targeted."
+    },
+    {
+      "name": "razor_all_tracks",
+      "description": "Premiere Pro expanded operation: razor all tracks."
+    },
+    {
+      "name": "set_clip_start_time",
+      "description": "Premiere Pro expanded operation: set clip start time."
+    },
+    {
+      "name": "import_image_sequence",
+      "description": "Premiere Pro expanded operation: import image sequence."
+    },
+    {
+      "name": "set_clip_position",
+      "description": "Premiere Pro expanded operation: set clip position."
+    },
+    {
+      "name": "set_clip_scale",
+      "description": "Premiere Pro expanded operation: set clip scale."
+    },
+    {
+      "name": "set_clip_rotation",
+      "description": "Premiere Pro expanded operation: set clip rotation."
+    },
+    {
+      "name": "set_clip_anchor_point",
+      "description": "Premiere Pro expanded operation: set clip anchor point."
+    },
+    {
+      "name": "set_clip_opacity",
+      "description": "Premiere Pro expanded operation: set clip opacity."
+    },
+    {
+      "name": "set_clip_volume",
+      "description": "Premiere Pro expanded operation: set clip volume."
+    },
+    {
+      "name": "set_clip_pan",
+      "description": "Premiere Pro expanded operation: set clip pan."
+    },
+    {
+      "name": "batch_rename_clips",
+      "description": "Premiere Pro expanded operation: batch rename clips."
+    },
+    {
+      "name": "batch_enable_disable",
+      "description": "Premiere Pro expanded operation: batch enable disable."
+    },
+    {
+      "name": "clear_sequence_in_out",
+      "description": "Premiere Pro expanded operation: clear sequence in out."
+    },
+    {
+      "name": "get_qe_clip_info",
+      "description": "Premiere Pro expanded operation: get qe clip info."
+    },
+    {
+      "name": "set_poster_frame",
+      "description": "Premiere Pro expanded operation: set poster frame."
+    },
+    {
+      "name": "move_items_to_bin",
+      "description": "Premiere Pro expanded operation: move items to bin."
+    },
+    {
+      "name": "set_anti_alias_quality",
+      "description": "Premiere Pro expanded operation: set anti alias quality."
+    },
+    {
+      "name": "set_uniform_scale",
+      "description": "Premiere Pro expanded operation: set uniform scale."
+    },
+    {
+      "name": "set_scale_width_height",
+      "description": "Premiere Pro expanded operation: set scale width height."
+    },
+    {
+      "name": "delete_project_item",
+      "description": "Premiere Pro expanded operation: delete project item."
+    },
+    {
+      "name": "delete_multiple_project_items",
+      "description": "Premiere Pro expanded operation: delete multiple project items."
+    },
+    {
+      "name": "add_adjustment_layer",
+      "description": "Premiere Pro expanded operation: add adjustment layer."
+    },
+    {
+      "name": "freeze_frame",
+      "description": "Premiere Pro expanded operation: freeze frame."
+    },
+    {
+      "name": "set_sequence_frame_rate",
+      "description": "Premiere Pro expanded operation: set sequence frame rate."
+    },
+    {
+      "name": "set_sequence_resolution",
+      "description": "Premiere Pro expanded operation: set sequence resolution."
+    },
+    {
+      "name": "set_sequence_audio_settings",
+      "description": "Premiere Pro expanded operation: set sequence audio settings."
+    },
+    {
+      "name": "set_sequence_pixel_aspect_ratio",
+      "description": "Premiere Pro expanded operation: set sequence pixel aspect ratio."
+    },
+    {
+      "name": "set_sequence_field_type",
+      "description": "Premiere Pro expanded operation: set sequence field type."
+    },
+    {
+      "name": "get_unused_media",
+      "description": "Premiere Pro expanded operation: get unused media."
+    },
+    {
+      "name": "get_duplicate_media",
+      "description": "Premiere Pro expanded operation: get duplicate media."
+    },
+    {
+      "name": "get_clip_links",
+      "description": "Premiere Pro expanded operation: get clip links."
+    },
+    {
+      "name": "get_sequence_markers_by_type",
+      "description": "Premiere Pro expanded operation: get sequence markers by type."
+    },
+    {
+      "name": "get_clip_markers",
+      "description": "Premiere Pro expanded operation: get clip markers."
+    },
+    {
+      "name": "add_marker_to_project_item",
+      "description": "Premiere Pro expanded operation: add marker to project item."
+    },
+    {
+      "name": "set_sequence_display_format",
+      "description": "Premiere Pro expanded operation: set sequence display format."
+    },
+    {
+      "name": "get_clip_at_playhead",
+      "description": "Premiere Pro expanded operation: get clip at playhead."
+    },
+    {
+      "name": "get_next_edit_point",
+      "description": "Premiere Pro expanded operation: get next edit point."
+    },
+    {
+      "name": "move_playhead_to_edit",
+      "description": "Premiere Pro expanded operation: move playhead to edit."
+    },
+    {
+      "name": "set_project_scratch_disk",
+      "description": "Premiere Pro expanded operation: set project scratch disk."
+    },
+    {
+      "name": "nest_clips",
+      "description": "Premiere Pro expanded operation: nest clips."
+    },
+    {
+      "name": "consolidate_and_transfer",
+      "description": "Premiere Pro expanded operation: consolidate and transfer."
+    }
+  ]
+}

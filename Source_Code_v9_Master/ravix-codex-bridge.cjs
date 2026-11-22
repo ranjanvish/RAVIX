@@ -28,4 +28,4 @@ async function start(x){
 readline.createInterface({input:process.stdin}).on('line',line=>{let x;try{x=JSON.parse(line)}catch{return;}
  if(x.type==='start'&&!child)start(x).catch(e=>{emit({type:'error',message:e.message});finish(1)});
  else if(x.type==='approval'){const m=approvals.get(String(x.id));if(!m)return;send({id:m.id,result:x.result});approvals.delete(String(x.id));emit({type:'ravix.approval_resolved',id:String(x.id)});}
-});
+}).on('close',()=>finish(0));

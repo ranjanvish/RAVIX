@@ -36,9 +36,8 @@ namespace RAVIX
                 AiEngineManager.GlobalModelsRoot = Directory.Exists(existingModels) ? existingModels : Path.Combine(DataDir, "RAVIX AI Models");
                 Directory.CreateDirectory(AiEngineManager.GlobalModelsRoot);
 
-                string existingVox = Path.Combine(BaseDir, "vox-doc");
-                AiEngineManager.VoxDocRoot = Directory.Exists(existingVox) ? existingVox : Path.Combine(DataDir, "vox-doc");
-                ExtractMissing("RAVIX.VoxDoc", AiEngineManager.VoxDocRoot);
+                AiEngineManager.VoxDocRoot = Path.Combine(BaseDir, "VideoTools");
+                ExtractMissing("RAVIX.VideoTools", AiEngineManager.VoxDocRoot);
 
                 string existingExtension = Path.Combine(BaseDir, "extension");
                 BrowserExtensionDir = File.Exists(Path.Combine(existingExtension, "manifest.json")) ? existingExtension : Path.Combine(DataDir, "extension");

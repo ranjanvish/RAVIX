@@ -44,7 +44,11 @@ namespace RAVIX
 
         public string mediaType { get; set; }
 
+        public string requestedModel { get; set; }
+
         public string aspectRatio { get; set; }
+
+        public bool aspectRatioExplicit { get; set; }
 
         public string prompt { get; set; }
 
@@ -204,7 +208,28 @@ namespace RAVIX
 
         public static bool FlowLoggedIn = false;
 
-        public static string SaveFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RAVIX Outputs");
+        private static readonly string OutputSettingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RAVIX", "output-folder.txt");
+        public static string SaveFolder { get { return LoadOutputFolder(); } }
+        private static string LoadOutputFolder()
+        {
+            string fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RAVIX Outputs");
+            try { if (File.Exists(OutputSettingsFile)) { string path = File.ReadAllText(OutputSettingsFile).Trim(); if (Path.IsPathRooted(path) && Directory.Exists(path)) return Path.GetFullPath(path); } }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Output folder settings: " + ex.Message); }
+            return fallback;
+        }
+        public static void SetOutputFolder(string path)
+        {
+            if (String.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path)) throw new ArgumentException("Choose an absolute folder path.");
+            string full = Path.GetFullPath(path);
+            if (!Directory.Exists(full)) throw new DirectoryNotFoundException("Selected folder does not exist.");
+            string probe = Path.Combine(full, ".ravix-write-test-" + Guid.NewGuid().ToString("N"));
+            try { using (FileStream stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { stream.WriteByte(1); } }
+            finally { if (File.Exists(probe)) File.Delete(probe); }
+            Directory.CreateDirectory(Path.GetDirectoryName(OutputSettingsFile));
+            string temp = OutputSettingsFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try { File.WriteAllText(temp, full); if (File.Exists(OutputSettingsFile)) File.Replace(temp, OutputSettingsFile, null); else File.Move(temp, OutputSettingsFile); }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
 
 
 
@@ -241,6 +266,7 @@ namespace RAVIX
 
 
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        private static string mcpCatalog = "[]";
 
         private static StreamWriter McpOutput;
 
@@ -655,6 +681,33 @@ namespace RAVIX
             {
 
                 if (RavixAgentChat.Handle(req,res,path,body)) return;
+                if ((path == "/download_media" || path == "/footages_download") && req.HttpMethod == "POST")
+                {
+                    var pData = Json.DeserializeObject(body) as Dictionary<string, object> ?? new Dictionary<string, object>();
+                    string targetUrl = pData.ContainsKey("url") ? Convert.ToString(pData["url"]) : "";
+                    string outDir = pData.ContainsKey("output_dir") ? Convert.ToString(pData["output_dir"]) : SaveFolder;
+                    string mediaType = pData.ContainsKey("media_type") ? Convert.ToString(pData["media_type"]) : "auto";
+                    if (string.IsNullOrEmpty(targetUrl))
+                    {
+                        res.StatusCode = 400; WriteJson(res, new Dictionary<string, object> { { "ok", false }, { "error", "Missing 'url' parameter" } });
+                        return;
+                    }
+                    string scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "ravix_media_downloader.py");
+                    var psi = new ProcessStartInfo("python.exe", "-X utf8 \"" + scriptPath + "\" \"" + targetUrl + "\" \"" + outDir + "\" " + mediaType);
+                    psi.UseShellExecute = false;
+                    psi.CreateNoWindow = true;
+                    psi.RedirectStandardOutput = true;
+                    psi.RedirectStandardError = true;
+                    psi.StandardOutputEncoding = Encoding.UTF8;
+                    using (var p = Process.Start(psi))
+                    {
+                        string outText = p.StandardOutput.ReadToEnd();
+                        p.WaitForExit();
+                        try { WriteJson(res, Json.DeserializeObject(outText)); }
+                        catch { WriteJson(res, new Dictionary<string, object> { { "ok", p.ExitCode == 0 }, { "raw", outText } }); }
+                        return;
+                    }
+                }
 
                 if (path.StartsWith("/ravix_", StringComparison.Ordinal) ||
 
@@ -2449,7 +2502,7 @@ namespace RAVIX
 
                         path == "/flow_generate"
 
-                            ? (data.ContainsKey("execution_mode") && data["execution_mode"] != null ? Convert.ToString(data["execution_mode"]).ToLowerInvariant() : (requestedMode == "agent" ? "agent" : "direct"))
+                            ? (data.ContainsKey("execution_mode") && data["execution_mode"] != null ? Convert.ToString(data["execution_mode"]).ToLowerInvariant() : (requestedMode == "direct" ? "direct" : "agent"))
 
                             : (requestedMode.Length > 0 ? requestedMode : "agent");
 
@@ -2461,9 +2514,29 @@ namespace RAVIX
 
                     job.status = "queued";
 
-                    job.mediaType = (data.ContainsKey("media_type") && data["media_type"] != null) ? Convert.ToString(data["media_type"]) : ((data.ContainsKey("mediaType") && data["mediaType"] != null) ? Convert.ToString(data["mediaType"]) : ((requestedMode == "image" || requestedMode == "video") ? requestedMode : "image"));
+                    string rawMediaType = null;
+                    if (data.ContainsKey("media_type") && data["media_type"] != null) rawMediaType = Convert.ToString(data["media_type"]).Trim().ToLowerInvariant();
+                    else if (data.ContainsKey("mediaType") && data["mediaType"] != null) rawMediaType = Convert.ToString(data["mediaType"]).Trim().ToLowerInvariant();
+                    else if (requestedMode == "image" || requestedMode == "video") rawMediaType = requestedMode;
+
+                    if (string.IsNullOrEmpty(rawMediaType) || (rawMediaType != "image" && rawMediaType != "video"))
+                    {
+                        WriteJson(res, new { ok = false, error = "INVALID_MEDIA_TYPE: Explicit 'media_type' must be specified as 'image' or 'video' before generation submit. Silent defaults are disabled." });
+                        return;
+                    }
+
+                    job.mediaType = rawMediaType;
+                    job.requestedModel = data.ContainsKey("model") && data["model"] != null ? Convert.ToString(data["model"]).Trim() : "";
+                    if (job.requestedModel.Length > 120 || job.requestedModel.IndexOfAny(new[] {'\r','\n'}) >= 0) {
+                        WriteJson(res, new { ok=false, error="INVALID_MODEL: model must be a single line up to 120 characters." }); return;
+                    }
+                    if (job.mode == "direct" && job.requestedModel.Length > 0) {
+                        WriteJson(res, new { ok=false, error="MODEL_SELECTION_UNSUPPORTED: Direct Mode model selection must be set and verified in Flow before submission." }); return;
+                    }
 
                     job.aspectRatio = (data.ContainsKey("aspect_ratio") && data["aspect_ratio"] != null) ? Convert.ToString(data["aspect_ratio"]) : ((data.ContainsKey("aspectRatio") && data["aspectRatio"] != null) ? Convert.ToString(data["aspectRatio"]) : "1:1");
+
+                    job.aspectRatioExplicit = (data.ContainsKey("aspect_ratio") && data["aspect_ratio"] != null && !String.IsNullOrWhiteSpace(Convert.ToString(data["aspect_ratio"]))) || (data.ContainsKey("aspectRatio") && data["aspectRatio"] != null && !String.IsNullOrWhiteSpace(Convert.ToString(data["aspectRatio"])));
 
                     job.prompt = prompts[0];
 
@@ -2604,7 +2677,22 @@ namespace RAVIX
 
                         string ext = (job.mediaType == "video") ? ".mp4" : ".jpg";
 
-                        string cleanScene = SanitizeFileName(job.sceneId + "_" + job.timecode);
+                        string sceneTag = job.sceneId;
+                        if (data.ContainsKey("scene_id") && data["scene_id"] != null && !string.IsNullOrWhiteSpace(Convert.ToString(data["scene_id"])))
+                        {
+                            sceneTag = Convert.ToString(data["scene_id"]).Trim();
+                        }
+                        else if (data.ContainsKey("sceneIndex") && data["sceneIndex"] != null)
+                        {
+                            int sIdx = Convert.ToInt32(data["sceneIndex"]);
+                            if (job.prompts != null && sIdx >= 0 && sIdx < job.prompts.Count)
+                            {
+                                var m = System.Text.RegularExpressions.Regex.Match(job.prompts[sIdx], @"^\s*Scene\s+(\d+)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                sceneTag = m.Success ? ("scene_" + int.Parse(m.Groups[1].Value).ToString("D2")) : ("scene_" + (sIdx + 1).ToString("D2"));
+                            }
+                        }
+
+                        string cleanScene = SanitizeFileName(sceneTag + "_" + job.timecode);
 
                         string targetFile = Path.Combine(projDir, cleanScene + "_" + runId.Substring(0, 6) + ext);
 
@@ -2650,6 +2738,18 @@ namespace RAVIX
 
                             else if (mime.Contains("image/webp")) ext = ".webp";
 
+                            // Guard: Prevent saving video thumbnail images as .mp4 files
+                            if (job.mediaType == "video" && (mime.Contains("image/") || mime.Contains("jpeg") || mime.Contains("jpg") || mime.Contains("png") || mime.Contains("webp")) && !mime.Contains("video/"))
+                            {
+                                ext = mime.Contains("png") ? ".png" : (mime.Contains("webp") ? ".webp" : ".jpg");
+                                targetFile = Path.Combine(projDir, cleanScene + "_" + runId.Substring(0, 6) + "_thumb" + ext);
+                                byte[] tbytes = Convert.FromBase64String(b64);
+                                File.WriteAllBytes(targetFile, tbytes);
+                                job.message = "Saved video thumbnail preview (awaiting full video MP4): " + targetFile;
+                                WriteJson(res, new { ok = true, file = targetFile, is_thumbnail = true });
+                                return;
+                            }
+
                             targetFile = Path.Combine(projDir, cleanScene + "_" + runId.Substring(0, 6) +
 
                                 (job.files.Count == 0 ? "" : "_" + (job.files.Count + 1).ToString("D2")) + ext);
@@ -2679,6 +2779,22 @@ namespace RAVIX
                                 try
 
                                 {
+
+                                    // Guard: When job expects video, inspect remote headers/URL to prevent saving image thumbnail as completed video
+                                    if (job.mediaType == "video")
+                                    {
+                                        string declaredMime = data.ContainsKey("mediaType") && data["mediaType"] != null ? Convert.ToString(data["mediaType"]).ToLowerInvariant() : "";
+                                        bool isImageSrc = declaredMime.Contains("image/") || mediaUrl.Contains("/asb/") || mediaUrl.EndsWith(".jpg") || mediaUrl.EndsWith(".jpeg") || mediaUrl.EndsWith(".png") || mediaUrl.EndsWith(".webp");
+                                        if (isImageSrc && !declaredMime.Contains("video/"))
+                                        {
+                                            string thumbExt = mediaUrl.EndsWith(".png") ? ".png" : (mediaUrl.EndsWith(".webp") ? ".webp" : ".jpg");
+                                            string thumbFile = Path.Combine(projDir, cleanScene + "_" + runId.Substring(0, 6) + "_thumb" + thumbExt);
+                                            using (WebClient wc = new WebClient()) { wc.DownloadFile(mediaUrl, thumbFile); }
+                                            job.message = "Saved video thumbnail preview (awaiting full video MP4): " + thumbFile;
+                                            WriteJson(res, new { ok = true, file = thumbFile, is_thumbnail = true });
+                                            return;
+                                        }
+                                    }
 
                                     using (WebClient wc = new WebClient())
 
@@ -2727,8 +2843,14 @@ namespace RAVIX
 
 
                         if (nextStatus == "completed" && job.files.Count == 0)
-
-                            throw new InvalidDataException("Cannot complete a generation without a saved media file.");
+                        {
+                            bool liveReady = data.ContainsKey("liveReady") && Object.Equals(data["liveReady"], true);
+                            int observed = 0;
+                            if (data.ContainsKey("observedMedia")) Int32.TryParse(Convert.ToString(data["observedMedia"]), out observed);
+                            int expected = Math.Max(1, (job.prompts == null ? 1 : job.prompts.Count) - (job.skippedScenes == null ? 0 : job.skippedScenes.Count));
+                            if (!liveReady || observed < expected)
+                                throw new InvalidDataException("Cannot complete without a saved file or sufficient run-associated live results.");
+                        }
 
                         job.status = nextStatus;
 
@@ -3319,6 +3441,7 @@ namespace RAVIX
                         r["capabilities"] = new Dictionary<string, object> { { "tools", new Dictionary<string, object>() } };
 
                         r["serverInfo"] = new Dictionary<string, object> { { "name", "ravix" }, { "version", VersionManager.CurrentVersion } };
+                        r["instructions"] = "Start with tools/list and ravix_tool_catalog. Search by task, inspect the returned input schema and tool guide, then use the matching tool. Catalog reports actual registered MCP tools; Premiere catalog provides its separate commands. For standalone footage cutting use ravix_workflow clip_guide; no voiceover required.";
 
                         SendMcpResponse(id, r);
 
@@ -3357,6 +3480,10 @@ namespace RAVIX
                         promptProp["prompt"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Prompt in any language (Hindi/English/etc.) sent as-is to Google Flow" } };
 
                         promptProp["prompts"] = new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } } };
+
+                        promptProp["mode"] = new Dictionary<string, object> { { "type", "string" }, { "description", "agent by default; direct only on explicit request" } };
+
+                        promptProp["model"] = new Dictionary<string, object> { { "type", "string" }, { "description", "Exact user-requested model; omit if unspecified. Agent Mode verifies Flow before credit approval." } };
 
                         promptProp["media_type"] = new Dictionary<string, object> { { "type", "string" }, { "description", "image or video" } };
 
@@ -3502,9 +3629,9 @@ namespace RAVIX
 
                                 { "name", "flow_generate" },
 
-                                { "description", "Immediately queue RAVIX Flow Direct Mode generation. For a simple request pass prompt, media_type=image, aspect_ratio, and project_name; record run_id and poll flow_get_job. No guide or UI scan is needed before a simple generation. Never substitute Agent Mode." },
+                                { "description", "Queue RAVIX Flow generation in Agent Mode by default (Direct Mode only on explicit request). Explicit media_type ('image' or 'video') is required before submission. Record run_id and poll flow_get_job." },
 
-                                { "inputSchema", new Dictionary<string, object> { { "type", "object" }, { "properties", promptProp }, { "anyOf", new object[]{ new { required=new[]{"prompt"} },new { required=new[]{"prompts"} } } } } }
+                                { "inputSchema", new Dictionary<string, object> { { "type", "object" }, { "properties", promptProp }, { "required", new[] { "media_type" } }, { "anyOf", new object[]{ new { required=new[]{"prompt"} },new { required=new[]{"prompts"} } } } } }
 
                             },
 
@@ -3512,9 +3639,9 @@ namespace RAVIX
 
                                 { "name", "flow_agent_generate" },
 
-                                { "description", "Immediately queue RAVIX Flow Agent Mode generation. For a simple request pass prompt, media_type=image, aspect_ratio, and project_name; record run_id and poll flow_get_job. No guide or UI scan is needed before a simple generation. Never substitute Direct Mode." },
+                                { "description", "Immediately queue RAVIX Flow Agent Mode generation. Explicit media_type ('image' or 'video') is required before submission. For image pass media_type=image, for video pass media_type=video; record run_id and poll flow_get_job." },
 
-                                { "inputSchema", new Dictionary<string, object> { { "type", "object" }, { "properties", promptProp }, { "anyOf", new object[]{ new { required=new[]{"prompt"} },new { required=new[]{"prompts"} } } } } }
+                                { "inputSchema", new Dictionary<string, object> { { "type", "object" }, { "properties", promptProp }, { "required", new[] { "media_type" } }, { "anyOf", new object[]{ new { required=new[]{"prompt"} },new { required=new[]{"prompts"} } } } } }
 
                             },
 
@@ -3522,7 +3649,7 @@ namespace RAVIX
 
                                 { "name", "flow_smart_generate" },
 
-                                { "description", "Route a single prompt to Direct Mode and a prompt batch to Agent Mode; optionally queue an exact named consistency reference first" },
+                                { "description", "Use Agent Mode by default for any prompt count; use mode=direct only when requested. Explicit media_type ('image' or 'video') is required before submission. Optionally queue an exact named consistency reference first." },
 
                                 { "inputSchema", new Dictionary<string, object> { { "type", "object" }, { "properties", new Dictionary<string, object> {
 
@@ -3530,7 +3657,7 @@ namespace RAVIX
 
                                     { "prompts", new Dictionary<string, object> { { "type", "array" }, { "items", new Dictionary<string, object> { { "type", "string" } } } } },
 
-                                    { "media_type", new Dictionary<string, object> { { "type", "string" } } },
+                                    { "media_type", new Dictionary<string, object> { { "type", "string" }, { "description", "Explicit 'image' or 'video' required" } } },
 
                                     { "aspect_ratio", new Dictionary<string, object> { { "type", "string" } } },
 
@@ -3542,9 +3669,10 @@ namespace RAVIX
 
                                     { "source_tab", new Dictionary<string, object> { { "type", "string" } } },
 
-                                    { "forceAgentMode", new Dictionary<string, object> { { "type", "boolean" } } }
+                                    { "forceAgentMode", new Dictionary<string, object> { { "type", "boolean" } } },
+                                    { "mode", new Dictionary<string, object> { { "type", "string" }, { "description", "agent by default; direct only on explicit request" } } }
 
-                                } } } }
+                                } }, { "required", new[] { "media_type" } } } }
 
                             },
 
@@ -3779,12 +3907,17 @@ namespace RAVIX
                         var extended = new List<object>(tools);
                         extended.Add(new {name="ravix_premiere_catalog",description="Search and invoke the imported Premiere command catalog through RAVIX Studio. Use action catalog to discover names; action call accepts name and arguments. Results retain upstream limitations; check nested success and never retry an uncertain mutation blindly.",inputSchema=new {type="object",properties=new {action=new {type="string", @enum=new[]{"catalog","call"}},name=new {type="string"},args=new {type="object",additionalProperties=true}},required=new[]{"action"}}});
 
-                        extended.Add(new {name="ravix_workflow",description="RAVIX durable video workflow for Antigravity and Codex. Call current to read the selected UI project or synced draft, then guide and scene_profile; resume via list/status/next. Drafts are not yet production projects. Core Scene Breakdown Example 1 uses short semantic visual beats. Never show scene/page numbers in rendered video unless requested. Mutations need request_id; poll returned job_id with action=job. Three modes: ai_video, named_clips, footage_edit.",inputSchema=new {type="object",properties=new {action=new{type="string"},project=new{type="string"},sequence=new{type="string"},video_track=new{type="integer"},audio_track=new{type="integer"},run_id=new{type="string"},job_id=new{type="string"},request_id=new{type="string"},fps=new{type="number"},size=new{type="array",items=new{type="integer"}},mode=new{type="string"},name=new{type="string"},audio=new{type="string"},script=new{type="string"},clips=new{type="array",items=new{type="string"}},scenes=new{type="array",items=new{type="object"}},data=new{type="object"}},required=new[]{"action"}}});
+                        extended.Add(new {name="ravix_workflow",description="RAVIX durable video workflow for Antigravity and Codex. Call current to read the selected UI project or synced draft, then guide and scene_profile; resume via list/status/next. Drafts are not yet production projects. Core Scene Breakdown Example 1 uses short semantic visual beats. Never show scene/page numbers in rendered video unless requested. Mutations need request_id; poll returned job_id with action=job. Three narrated project modes: ai_video, named_clips, footage_edit. For standalone footage extraction without voiceover call clip_guide, clip_probe and clip_cut; visually inspect source ranges and outputs.",inputSchema=new {type="object",properties=new {action=new{type="string"},project=new{type="string"},sequence=new{type="string"},video_track=new{type="integer"},audio_track=new{type="integer"},run_id=new{type="string"},job_id=new{type="string"},request_id=new{type="string"},fps=new{type="number"},size=new{type="array",items=new{type="integer"}},mode=new{type="string"},name=new{type="string"},audio=new{type="string"},script=new{type="string"},clips=new{type="array",items=new{type="string"}},scenes=new{type="array",items=new{type="object"}},data=new{type="object"}},required=new[]{"action"}}});
 
                         extended.Add(new {name="ravix_hyperframes",description="RAVIX Motion Studio: control embedded HyperFrames editor and editable local video projects. Call guide first. Read files/history before changes. Actions configure/register/create/write_file/import_asset/preview/check/snapshot/timeline/render/stop_preview require unique request_id; poll job_id. Write requires expected_sha256 from read_file. Use RAVIX Flow for generated media. Render completion is not visual/audio review approval.",inputSchema=new {type="object",properties=new {action=new {type="string",@enum=new[]{"guide","status","configure","list","register","create","files","read_file","write_file","import_asset","preview","stop_preview","check","snapshot","timeline","history","render","desktop_open","job"}},project_id=new {type="string"},request_id=new {type="string"},job_id=new {type="string"},data=new {type="object",additionalProperties=true}},required=new[]{"action"}}});
 
                         extended.Add(new { name="ravix_tesseract", description="RAVIX private local editing/rendering engine. Call action=guide first. status is read-only. install downloads pinned engine; verify renders a real check. command executes CLI args, plan/build use an absolute manifest_path. Mutations require unique request_id; poll action=job with job_id. Do not resubmit uncertain jobs. Native advanced effects are editable in Tesseract; Premiere handoff must pass the existing same-edit plan and report unsupported effects.", inputSchema=new { type="object", properties=new { action=new {type="string", @enum=new[]{"status","guide","install","verify","command","plan","build","job"}}, request_id=new{type="string"}, job_id=new{type="string"}, args=new{type="array",items=new{type="string"}}, working_directory=new{type="string"}, manifest_path=new{type="string"} }, required=new[]{"action"} } });
 
+                        extended.Add(new {name="ravix_speech",description="Control the existing Google Speech Generation extension through its local browser bridge. For explicitly authorized generation enqueue setup_and_run with the turns payload: it verifies setup and clicks Run once in one job. Poll that job by ID, then download and verify before the next batch. Use setup_screenplay only for setup without running. A timeout is an unknown state: inspect the same job rather than repeating generation. This uses the signed-in AI Studio browser, not an API key.",inputSchema=new {type="object",properties=new {action=new {type="string",@enum=new[]{"guide","status","enqueue","job"}},command=new {type="string"},job_id=new {type="string"},payload=new {type="object",additionalProperties=true}},required=new[]{"action"}}});
+
+                        extended.Add(new {name="ravix_download_media",description="Unified Quad-Engine media ingestion system (yt-dlp + curl_cffi + gallery-dl + FFmpeg). Downloads videos, photos, galleries, and audio with automatic anti-bot and Cloudflare JA3 bypass and muxing. Saves to Downloads or specified folder.",inputSchema=new {type="object",properties=new {url=new {type="string",description="Single URL or newline-separated list of media URLs to download"},output_dir=new {type="string",description="Optional directory to save downloads (defaults to Downloads)"},media_type=new {type="string",@enum=new[]{"auto","video","image"},description="Ingestion mode: auto (smart routing), video (yt-dlp), image (curl_cffi/gallery-dl)"}},required=new[]{"url"}}});
+                        extended.Add(new {name="ravix_tool_catalog",description="Search the live registered RAVIX MCP tools by name or purpose; returns descriptions and input schemas. Use an empty query for all tools. For detailed Premiere commands use ravix_premiere_catalog; read each selected tool's guide before use.",inputSchema=new {type="object",properties=new {query=new {type="string",description="Optional words from a task, tool name or description"}}}});
+                        mcpCatalog = Json.Serialize(extended);
                         SendMcpResponse(id, new Dictionary<string, object> { { "tools", extended } });
 
                     }
@@ -3809,7 +3942,44 @@ namespace RAVIX
 
                         string resultJson = "{}";
 
-                        if (toolName == "ravix_premiere_catalog") { resultJson = RunPremiereCatalogAdapter(args); }
+                        if (toolName == "ravix_download_media") {
+                            string url = args.ContainsKey("url") ? Convert.ToString(args["url"]) : "";
+                            string outDir = args.ContainsKey("output_dir") ? Convert.ToString(args["output_dir"]) : SaveFolder;
+                            string mediaType = args.ContainsKey("media_type") ? Convert.ToString(args["media_type"]) : "auto";
+                            if (string.IsNullOrEmpty(url)) {
+                                resultJson = Json.Serialize(new { ok = false, error = "Missing 'url' parameter" });
+                            } else {
+                                string scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "ravix_media_downloader.py");
+                                var psi = new ProcessStartInfo("python.exe", "-X utf8 \"" + scriptPath + "\" \"" + url + "\" \"" + outDir + "\" " + mediaType);
+                                psi.UseShellExecute = false;
+                                psi.CreateNoWindow = true;
+                                psi.RedirectStandardOutput = true;
+                                psi.RedirectStandardError = true;
+                                psi.StandardOutputEncoding = Encoding.UTF8;
+                                using (var p = Process.Start(psi)) {
+                                    resultJson = p.StandardOutput.ReadToEnd();
+                                    p.WaitForExit();
+                                }
+                            }
+                        }
+                        else if (toolName == "ravix_tool_catalog") {
+                            var catalog = Json.DeserializeObject(mcpCatalog) as object[];
+                            string query = args.ContainsKey("query") ? Convert.ToString(args["query"]).Trim() : "";
+                            var matches = new List<object>();
+                            if (catalog != null) foreach (object entry in catalog) {
+                                var item = entry as Dictionary<string,object>;
+                                if (item == null) continue;
+                                string haystack = Convert.ToString(item["name"]) + " " + Convert.ToString(item["description"]);
+                                bool found = query.Length == 0;
+                                foreach (string term in query.Split(new[]{' '}, StringSplitOptions.RemoveEmptyEntries))
+                                    if (haystack.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) found = true;
+                                if (found) matches.Add(item);
+                            }
+                            resultJson=Json.Serialize(new {ok=true, count=matches.Count, tools=matches, note="Live registered MCP tools only. For Premiere's separately imported command catalog use ravix_premiere_catalog. Call tool guides for detailed contracts; external integrations need their own discovery."});
+                        }
+                        else if (toolName == "ravix_speech") { resultJson = SpeechAdapter(args); }
+
+                        else if (toolName == "ravix_premiere_catalog") { resultJson = RunPremiereCatalogAdapter(args); }
 
                         else if (toolName == "ravix_workflow") { resultJson=HttpPost(BaseUrl+"/workflow",Json.Serialize(args)); }
 
@@ -3889,7 +4059,10 @@ namespace RAVIX
 
                         {
 
-                            args["mode"] = "direct";
+                            string mtype = args.ContainsKey("media_type") && args["media_type"] != null ? Convert.ToString(args["media_type"]).Trim().ToLowerInvariant() : "";
+                            if (string.IsNullOrEmpty(mtype) || (mtype != "image" && mtype != "video")) throw new ArgumentException("INVALID_MEDIA_TYPE: Explicit 'media_type' must be specified as 'image' or 'video' before generation submit. Silent defaults are disabled.");
+
+                            args["mode"] = args.ContainsKey("mode") && String.Equals(Convert.ToString(args["mode"]), "direct", StringComparison.OrdinalIgnoreCase) ? "direct" : "agent";
 
                             resultJson = HttpPost(BaseUrl + "/enqueue", Json.Serialize(args));
 
@@ -3898,6 +4071,9 @@ namespace RAVIX
                         else if (toolName == "flow_agent_generate")
 
                         {
+
+                            string mtype = args.ContainsKey("media_type") && args["media_type"] != null ? Convert.ToString(args["media_type"]).Trim().ToLowerInvariant() : "";
+                            if (string.IsNullOrEmpty(mtype) || (mtype != "image" && mtype != "video")) throw new ArgumentException("INVALID_MEDIA_TYPE: Explicit 'media_type' must be specified as 'image' or 'video' before generation submit. Silent defaults are disabled.");
 
                             args["mode"] = "agent";
 
@@ -3908,6 +4084,9 @@ namespace RAVIX
                         else if (toolName == "flow_smart_generate")
 
                         {
+
+                            string mtype = args.ContainsKey("media_type") && args["media_type"] != null ? Convert.ToString(args["media_type"]).Trim().ToLowerInvariant() : "";
+                            if (string.IsNullOrEmpty(mtype) || (mtype != "image" && mtype != "video")) throw new ArgumentException("INVALID_MEDIA_TYPE: Explicit 'media_type' must be specified as 'image' or 'video' before generation submit. Silent defaults are disabled.");
 
                             List<string> validated;
                             if(!TryGenerationPrompts(args,out validated)) throw new ArgumentException("INVALID_PROMPT: supply prompt or prompts before requesting generation.");
@@ -3921,7 +4100,7 @@ namespace RAVIX
 
                             bool forceAgent = args.ContainsKey("forceAgentMode") && args["forceAgentMode"] != null && Convert.ToBoolean(args["forceAgentMode"]);
 
-                            args["mode"] = count >= 3 || forceAgent || FlowHudAndZipBridge.DirectModeRateLimited ? "agent" : "direct";
+                            args["mode"] = args.ContainsKey("mode") && String.Equals(Convert.ToString(args["mode"]), "direct", StringComparison.OrdinalIgnoreCase) ? "direct" : "agent";
 
                             string reference = args.ContainsKey("reference_asset_name") ? Convert.ToString(args["reference_asset_name"]) : "";
 
@@ -4197,6 +4376,46 @@ namespace RAVIX
 
 
 
+        public static string SpeechAdapter(Dictionary<string, object> args)
+        {
+            try {
+                string action = args.ContainsKey("action") ? Convert.ToString(args["action"]) : "";
+                if (action == "guide") return Json.Serialize(new {ok=true, description="Uses the existing Google Speech Generation extension and signed-in AI Studio tab. The local bridge starts when needed. For authorized generation use enqueue setup_and_run with the same turns payload to verify setup and click Run in one job without a second round trip. Record the job ID and inspect it before retrying. Download and verify each output before the next batch. setupToRunClickMs is not total latency.",commands=new[]{"scan","setup_screenplay","setup_and_run","run","get_audio","download","generate_screenplay"}});
+                if (action != "status" && action != "enqueue" && action != "job") throw new ArgumentException("Use guide, status, enqueue or job");
+                string status = HttpGet("http://127.0.0.1:17842/handshake");
+                var parsed = Json.DeserializeObject(status) as Dictionary<string, object>;
+                if (parsed == null || !parsed.ContainsKey("ok") || !Object.Equals(parsed["ok"], true)) {
+                    string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "RAVIX");
+                    string script = Path.Combine(root, "Google-Speech-Generation", "RAVIX-Speech-Assistant", "bridge", "server.py");
+                    if (!File.Exists(script)) throw new FileNotFoundException("Speech bridge is not installed", script);
+                    Process.Start(new ProcessStartInfo { FileName="pythonw.exe", Arguments="\"" + script + "\"", UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=root });
+                    for (int i=0; i<30; i++) {
+                        Thread.Sleep(200);
+                        status=HttpGet("http://127.0.0.1:17842/handshake");
+                        parsed=Json.DeserializeObject(status) as Dictionary<string, object>;
+                        if (parsed != null && parsed.ContainsKey("ok") && Object.Equals(parsed["ok"], true)) break;
+                    }
+                    if (parsed == null || !parsed.ContainsKey("ok") || !Object.Equals(parsed["ok"], true)) throw new InvalidOperationException("Speech bridge did not start; check Python and port 17842");
+                }
+                if (action == "status") return Json.Serialize(new {
+                    ok=true,
+                    bridge="RAVIX-Speech-Bridge",
+                    client=parsed.ContainsKey("client") ? parsed["client"] : null,
+                    guidance="Poll individual jobs by ID."
+                });
+                if (action == "job") {
+                    string id=args.ContainsKey("job_id") ? Convert.ToString(args["job_id"]) : "";
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-f0-9]{32}$")) throw new ArgumentException("Expected a 32-character job_id");
+                    return HttpGet("http://127.0.0.1:17842/job/"+id);
+                }
+                string cmd=args.ContainsKey("command") ? Convert.ToString(args["command"]) : "";
+                if (Array.IndexOf(new[]{"scan","setup_screenplay","setup_and_run","run","get_audio","download","generate_screenplay"},cmd)<0) throw new ArgumentException("Unsupported speech command");
+                object payload=args.ContainsKey("payload") ? args["payload"] : new Dictionary<string,object>();
+                if (!(payload is Dictionary<string,object>)) throw new ArgumentException("payload must be an object");
+                return HttpPost("http://127.0.0.1:17842/enqueue",Json.Serialize(new {action=cmd,payload=payload}));
+            } catch (Exception ex) { return Json.Serialize(new {ok=false,error=ex.Message}); }
+        }
+
         public static string HttpGet(string url)
 
         {
@@ -4260,4 +4479,5 @@ namespace RAVIX
     }
 
 }
+
 

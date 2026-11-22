@@ -96,8 +96,8 @@ namespace RAVIX {
      Save(Path.Combine(Root,"verification.json"),new {ok=true,state="render_test_passed",version=version.Trim(),checked_utc=DateTime.UtcNow.ToString("o"),preview=preview,video=video,scope="Synthetic picture preview and video encode. Production audio, fonts and effects need project checks."});
      result="CLI, GPU preview and video encode passed. "+video;
     } else if(action=="command") {
-     object raw; if(!d.TryGetValue("args",out raw) || !(raw is object[])) throw new ArgumentException("args must be an array of CLI arguments");
-     string[] argv=((object[])raw).Select(Convert.ToString).ToArray();
+     object raw; if(!d.TryGetValue("args",out raw) || !(raw is System.Collections.IList)) throw new ArgumentException("args must be an array of CLI arguments");
+     string[] argv=((System.Collections.IList)raw).Cast<object>().Select(Convert.ToString).ToArray();
      if(argv.Length==0 || !new[]{"project","preview","filmstrip","export","--version","--help","help"}.Contains(argv[0]))throw new ArgumentException("Unsupported CLI command");
      string cwd=S(d,"working_directory");if(!Path.IsPathRooted(cwd)||!Directory.Exists(cwd))throw new ArgumentException("working_directory must be an existing absolute directory");
      result=Run(Exe,argv,cwd,log,3600000);

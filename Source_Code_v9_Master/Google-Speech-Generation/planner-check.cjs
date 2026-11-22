@@ -1,0 +1,9 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const root='R:/Google-AI Studio/RAVIX-Speech-Assistant/';
+const html=fs.readFileSync(root+'panel.html','utf8'), code=fs.readFileSync(root+'panel.js','utf8');
+const elements={}; for(const m of html.matchAll(/id="([^"]+)"[^>]*>([^<]*)/g)) elements[m[1]]={value:m[2],textContent:'',style:{},addEventListener(){}};
+for(const id of ['mode','character','intent','voice','style','script','expression','scan','fill','open','copyEye','copyBrief','save','planDialogue','saveDialogue','copyDialogue','status','eye','dialoguePlan']) elements[id]??={value:'',style:{},addEventListener(){}};
+const sandbox={document:{getElementById:id=>elements[id]},chrome:{storage:{local:{get:async()=>({}),set:async()=>{}}}},navigator:{clipboard:{writeText:async()=>{}}},Date,JSON,Map,Error};vm.createContext(sandbox);vm.runInContext(code,sandbox);
+let plan=vm.runInContext('makeDialoguePlan()',sandbox);assert.equal(plan.batches.length,1);assert.equal(plan.batches[0].turns.length,6);assert.deepEqual(Array.from(plan.batches[0].turns,x=>x.speaker),['रावण','राम','रावण','राम','रावण','राम']);assert(plan.batches[0].turns.every(t=>t.style));assert.equal(plan.batches[0].turns[4].text,'नहींऽऽऽ!');
+elements.castJson.value=JSON.stringify(Array.from({length:50},(_,i)=>({name:'p'+i,voice:'v'+i})));elements.turnJson.value=JSON.stringify(Array.from({length:50},(_,i)=>({speaker:'p'+i,text:'t'+i})));plan=vm.runInContext('makeDialoguePlan()',sandbox);assert.equal(plan.batches.length,25);assert.deepEqual(Array.from(plan.batches.flatMap(b=>b.turns),x=>x.sequence),Array.from({length:50},(_,i)=>i+1));assert(plan.batches.every(b=>b.speakers.length<=2));
+elements.turnJson.value=JSON.stringify([{speaker:'missing',text:'x'}]);assert.throws(()=>vm.runInContext('makeDialoguePlan()',sandbox));console.log('PASS: six supplied turns, styles, 50-character ordering, two-speaker grouping, invalid cast');

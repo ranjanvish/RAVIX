@@ -49,7 +49,7 @@ def download_models(files, report):
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(target.name + ".part")
         request = urllib.request.Request(url, headers={"User-Agent": "Flow-MCP-Hub/3.0"})
-        with urllib.request.urlopen(request, timeout=120) as source, partial.open("wb") as output:
+        with urllib.request.urlopen(request, timeout=600) as source, partial.open("wb") as output:
             for chunk in iter(lambda: source.read(1024 * 1024), b""):
                 output.write(chunk)
                 received += len(chunk)
@@ -106,19 +106,22 @@ def main():
             run([python, "-m", "pip", "install", "--disable-pip-version-check",
                  "--no-cache-dir", *packages])
             if args.mode == "fast":
-                asr = models / "faster-whisper-small"
+                asr = models / "faster-whisper-large-v3"
                 align = models / "hindi-align"
-                files = hf_files("Systran/faster-whisper-small",
-                    ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"], asr)
+                files = hf_files("Systran/faster-whisper-large-v3",
+                    ["config.json", "model.bin", "tokenizer.json", "vocabulary.json", "preprocessor_config.json"], asr)
                 files += hf_files("theainerd/Wav2Vec2-large-xlsr-hindi",
                     ["config.json", ("pytorch_model.bin" if (align / "pytorch_model.bin").exists() else "model.safetensors"), "preprocessor_config.json",
                      "special_tokens_map.json", "tokenizer_config.json", "vocab.json"], align)
+                english_name = "wav2vec2_fairseq_large_lv60k_asr_ls960.pth"
+                files.append(("https://download.pytorch.org/torchaudio/models/" + english_name, folder / "cache" / english_name))
                 download_models(files, report)
                 code = (
                     "import whisperx;"
                     "whisperx.load_model(%r,'cpu',compute_type='int8',local_files_only=True,vad_method='silero');"
-                    "whisperx.load_align_model(language_code='hi',device='cpu',model_name=%r)"
-                    % (str(asr), str(align))
+                    "whisperx.load_align_model(language_code='hi',device='cpu',model_name=%r);"
+                    "whisperx.load_align_model(language_code='en',device='cpu',model_name='WAV2VEC2_ASR_LARGE_LV60K_960H',model_dir=%r)"
+                    % (str(asr), str(align), str(folder / 'cache'))
                 )
                 report("Loading and validating int8 alignment model")
                 run([python, "-c", code])

@@ -7,8 +7,13 @@ using System.Web.Script.Serialization;
 namespace RAVIX {
 public static class RavixWorkflow {
  static readonly object Gate=new object();
+ static readonly object VoiceGate=new object();
  static string Root { get { return AppDomain.CurrentDomain.BaseDirectory; } }
  static JavaScriptSerializer Serializer() { return new JavaScriptSerializer { MaxJsonLength=int.MaxValue }; }
+ static string ReadVoiceFile(string path) {
+  using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+  using(var reader=new StreamReader(stream,System.Text.Encoding.UTF8,true))return reader.ReadToEnd();
+ }
  static object Run(string request,string result) {
   var p=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\Python\Python313\python.exe"));
   p.Arguments="-X utf8 \""+Path.Combine(Root,"workflow_engine.py")+"\" \""+request+"\"";
@@ -204,6 +209,18 @@ public static class RavixWorkflow {
    Process.Start(new ProcessStartInfo("explorer.exe","\""+outputDirectory+"\""){UseShellExecute=true});return new {ok=true,folder=outputDirectory};
   }
   if(action=="premiere_plan"||action=="premiere_apply")return Premiere(data);
+  if(action=="voice_timing_status") {
+   object value; var args=data.TryGetValue("data",out value)?value as Dictionary<string,object>:null;
+   string id=args!=null && args.ContainsKey("task_id")?Convert.ToString(args["task_id"]):"";
+   if(!System.Text.RegularExpressions.Regex.IsMatch(id??"",@"^[a-zA-Z0-9_-]{1,100}$"))throw new ArgumentException("Invalid timing task ID");
+   string voiceData=Environment.GetEnvironmentVariable("RAVIX_VOICE_DATA");
+   if(string.IsNullOrWhiteSpace(voiceData))voiceData=Path.Combine(Root,"Data","VoiceTiming");
+   string voiceFolder=Path.Combine(voiceData,id),statusPath=Path.Combine(voiceFolder,"status.json");
+   if(!File.Exists(statusPath))return new {ok=true,result=new {task_id=id,state="queued",stage="Waiting for worker",completed_stages=0,total_stages=5}};
+   var state=Serializer().Deserialize<Dictionary<string,object>>(ReadVoiceFile(statusPath));
+   if(state.ContainsKey("state") && Convert.ToString(state["state"])=="complete")state["words"]=Serializer().DeserializeObject(ReadVoiceFile(Path.Combine(voiceFolder,"words.json")));
+   return new {ok=true,result=state};
+  }
   string folder=Path.Combine(Root,"Data","workflow-jobs");Directory.CreateDirectory(folder);
   if(action=="job") {
    string id=Convert.ToString(data["job_id"]);
@@ -220,7 +237,7 @@ public static class RavixWorkflow {
   File.WriteAllText(requestPath,json);
   if(action=="director_guide"||action=="director_packs"||action=="guide"||action=="list"||action=="status"||action=="next"||action=="scene_profile"||action=="styles"||action=="save_style"||action=="learn")return Run(requestPath,resultPath);
   File.WriteAllText(Path.Combine(folder,job+".owner"),Process.GetCurrentProcess().Id.ToString());
-  ThreadPool.QueueUserWorkItem(delegate(object ignored){try{lock(Gate){Run(requestPath,resultPath);}}catch(Exception ex){File.WriteAllText(resultPath,Serializer().Serialize(new{ok=false,error=ex.Message}));}});
+  ThreadPool.QueueUserWorkItem(delegate(object ignored){try{if(action=="voice_timing_analyze"){lock(VoiceGate){Run(requestPath,resultPath);}}else{lock(Gate){Run(requestPath,resultPath);}}}catch(Exception ex){File.WriteAllText(resultPath,Serializer().Serialize(new{ok=false,error=ex.Message}));}});
   return new {ok=true,status="queued",job_id=job};
  }
 }

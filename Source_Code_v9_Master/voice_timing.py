@@ -35,7 +35,15 @@ def analyze(data,task):
     try:
         with lock.open('x',encoding='utf-8') as f:json.dump({'signature':signature,**request},f,ensure_ascii=False)
     except FileExistsError:
-        old=json.loads(lock.read_text(encoding='utf-8'))
+        # Retry reading in case another process is still writing
+        for _attempt in range(5):
+            try:
+                old=json.loads(lock.read_text(encoding='utf-8'))
+                break
+            except (json.JSONDecodeError, OSError):
+                import time as _t; _t.sleep(0.1)
+        else:
+            raise ValueError('Task lock file is corrupted; delete '+str(lock)+' and retry')
         if old['signature']!=signature:raise ValueError('Task ID already belongs to different inputs')
         return status(task)
     state={'task_id':task,'state':'running','stage':'Loading WhisperX','completed_stages':0,'total_stages':5,'started':time.time(),'audio':str(audio),'name':audio.name,'mode':'script' if script else 'audio_only','language':language}

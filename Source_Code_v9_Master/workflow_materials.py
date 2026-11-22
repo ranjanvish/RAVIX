@@ -1,8 +1,9 @@
 """Shared project intake, reference contract and portable delivery package."""
 from pathlib import Path
-import hashlib,json,shutil,zipfile,xml.etree.ElementTree as ET,re,uuid,subprocess
+import hashlib,json,shutil,zipfile,xml.etree.ElementTree as ET,re,uuid,subprocess,os
 ROLES={'script','scene_breakdown','voiceover','clip','image','character_reference','style_reference','music','sfx','brand','project_source','premiere_project','visual_prompt'}
 VIDEO={'.mp4','.mov','.mkv','.webm','.avi','.mxf','.m4v'}
+IMAGES={'.png','.jpg','.jpeg','.webp','.bmp','.gif','.tif','.tiff','.avif','.heic','.heif'}
 
 def sha(p):
  with open(p,'rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -51,9 +52,10 @@ def intake(req,folder):
   p=p.resolve(strict=True)
   if role=='premiere_project' and (not p.is_file() or p.suffix.lower()!='.prproj'):raise ValueError('Premiere project must be an existing .prproj file')
   if p.is_dir():
-   if role not in ('clip','image','style_reference','character_reference','brand','project_source','music','sfx'):raise ValueError('This slot requires one file')
+   if role not in ('clip','image','style_reference','character_reference','brand','project_source','music','sfx','script','voiceover'):raise ValueError('This slot requires one file')
    files=sorted(p.rglob('*') if rec.get('recursive',False) else p.iterdir())
-   files=[x for x in files if x.is_file() and not x.is_symlink() and (role!='clip' or x.suffix.lower() in VIDEO)]
+   extensions={'clip':VIDEO,'image':IMAGES,'character_reference':IMAGES,'script':{'.txt','.md','.docx','.json','.csv','.srt'},'voiceover':{'.wav','.mp3','.m4a','.aac','.ogg','.flac','.wma','.opus','.aif','.aiff'}}
+   files=[x for x in files if x.is_file() and not x.is_symlink() and (role not in extensions or x.suffix.lower() in extensions[role])]
    if not files:raise ValueError('No compatible files in '+str(p))
    expanded.extend(dict(rec,path=str(x)) for x in files)
   else:expanded.append(dict(rec,path=str(p)))
@@ -100,6 +102,13 @@ def intake(req,folder):
  opts=dict(opts,visual_prompt='\n\n'.join(filter(None,[opts.get('visual_prompt',''),*prompts])))
  q['clips']=[x['path'] for x in result if x['role']=='clip']
  output=opts.get('output_folder','')
+ if not output:
+  settings=Path(os.environ.get('LOCALAPPDATA',''))/'RAVIX'/'output-folder.txt'
+  try:
+   if settings.is_file():
+    saved=settings.read_text(encoding='utf-8-sig').strip()
+    if saved and Path(saved).is_absolute() and Path(saved).is_dir():output=saved
+  except OSError:pass
  if output and not Path(output).is_absolute():raise ValueError('Output folder must be an absolute path')
  q['_materials']=result;q['_project']=dict(opts,storage=mode,output_folder=str(Path(output).resolve()) if output else str(folder/'deliverables'))
  return q
@@ -137,9 +146,16 @@ def export_package(s):
  # marks otherwise fragment folder names when sanitized character by character.
  slug_source=str(s.get('records',{}).get('delivery_slug') or s['name'])
  name=re.sub(r'[^A-Za-z0-9_-]+','-',slug_source).strip('-')[:60] or 'Video'
- target=root/(name+'-'+s['id'][:8]+'-'+uuid.uuid4().hex[:8]);target.mkdir()
+ version=1
+ while True:
+  target=root/(name if version==1 else name+' '+str(version))
+  try:
+   target.mkdir()
+   break
+  except FileExistsError:
+   version+=1
  media=target/'Media';media.mkdir()
- shutil.copy2(s['output'],target/'Final.mp4')
+ video=target/(target.name+'.mp4');shutil.copy2(s['output'],video)
  copied=[];editability=[]
  for i,scene in enumerate(s['scenes']):
   asset=s['assets'][str(scene['id'])];src=Path(s['fitted_clips'][i]);kind='rendered scene: editable cut, position and duration; internal effects are baked'
@@ -148,6 +164,10 @@ def export_package(s):
   editability.append({'scene_id':scene['id'],'representation':kind,'source':asset['path'],'timeline_file':str(dst)})
  audio=media/'Narration.wav';shutil.copy2(s['handoff_audio'],audio)
  words=s.get('words',[])
+ if not words:
+
+  raise ValueError('No aligned words available for caption export; alignment must complete before export')
+
  (target/'Captions.srt').write_text('\n\n'.join(f"{i+1}\n{srt_time(w['start'])} --> {srt_time(w['end'])}\n{w['word']}" for i,w in enumerate(words))+'\n',encoding='utf-8')
  (target/'Words.json').write_text(json.dumps(words,ensure_ascii=False,indent=2),encoding='utf-8')
  # FCP 7 XML is an interchange option; the verified active-sequence bridge remains preferred.
@@ -179,7 +199,7 @@ def export_package(s):
  for i,asset in enumerate(s['assets'].values()):
   p=Path(asset['path']);shutil.copy2(p,sources/(f'scene-source-{i:04}-'+p.name))
  for i,rec in enumerate(s.get('materials',[])):
-  if rec['role'] in ('music','sfx','brand','project_source','image','voiceover'):
+  if rec['role'] in ('music','sfx','brand','project_source','image','voiceover','script','scene_breakdown','character_reference','style_reference'):
    p=Path(rec['path']);shutil.copy2(p,sources/(f'{i:04}-'+p.name))
  if s.get('style_blueprint'):
   (target/'Style-blueprint.json').write_text(json.dumps(s['style_blueprint'],ensure_ascii=False,indent=2),encoding='utf-8')
@@ -187,6 +207,6 @@ def export_package(s):
  reference_director.export_sources(s,target)
  (target/'Editability.json').write_text(json.dumps(editability,ensure_ascii=False,indent=2),encoding='utf-8')
  (target/'Project.json').write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding='utf-8')
- (target/'README.txt').write_text('Final.mp4 is the reviewed master. Premiere.xml is an optional interchange timeline with separate scene media and narration. Import Captions.srt separately for editable captions. Source-materials are supporting inputs, not automatically applied effects. Rendered scene animation remains visible but internal animation is baked. For placement into the active original sequence, ask the RAVIX agent for premiere_plan then premiere_apply. XML import compatibility and visual scale must be checked in your Premiere version.\n',encoding='utf-8')
- s['delivery']={'folder':str(target),'video':str(target/'Final.mp4'),'premiere_xml':str(target/'Premiere.xml'),'captions':str(target/'Captions.srt'),'editability':str(target/'Editability.json')}
+ (target/'README.txt').write_text('The named MP4 is the reviewed master. Premiere.xml is an optional interchange timeline with separate scene media and narration. Import Captions.srt separately for editable captions. Source-materials are supporting inputs, not automatically applied effects. Rendered scene animation remains visible but internal animation is baked. For placement into the active original sequence, ask the RAVIX agent for premiere_plan then premiere_apply. XML import compatibility and visual scale must be checked in your Premiere version.\n',encoding='utf-8')
+ s['delivery']={'folder':str(target),'video':str(video),'premiere_xml':str(target/'Premiere.xml'),'captions':str(target/'Captions.srt'),'editability':str(target/'Editability.json')}
  return s['delivery']

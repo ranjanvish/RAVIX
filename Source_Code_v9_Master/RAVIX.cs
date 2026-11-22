@@ -249,6 +249,21 @@ namespace RAVIX
                 if (method == "WinAction") bridge.WinAction(arg);
                 else if (method == "OpenFolder") bridge.OpenFolder(arg);
                 else if (method == "SetProject") bridge.SetProject(arg);
+                else if (method == "ChooseOutputFolder")
+                {
+                    using (var dialog = new FolderBrowserDialog())
+                    {
+                        dialog.Description = "Choose the RAVIX output folder";
+                        dialog.SelectedPath = HubServer.SaveFolder;
+                        if (dialog.ShowDialog(this) == DialogResult.OK)
+                        {
+                            HubServer.SetOutputFolder(dialog.SelectedPath);
+                            PushDashboardState();
+                            SendDashboardActionResult("Output folder saved: " + HubServer.SaveFolder);
+                        }
+                        else SendDashboardActionResult("Output folder unchanged.");
+                    }
+                }
                 else if (method == "OpenClassicModule")
                 {
                     OpenDashboardModule(arg);
@@ -273,6 +288,63 @@ namespace RAVIX
         {
             Dictionary<string, object> data = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
             string action = data.ContainsKey("action") ? Convert.ToString(data["action"]) : "";
+            if (action == "download-footages") {
+                string url = data.ContainsKey("url") ? Convert.ToString(data["url"]) : "";
+                string outDir = data.ContainsKey("output") ? Convert.ToString(data["output"]) : HubServer.SaveFolder;
+                string mode = data.ContainsKey("mode") ? Convert.ToString(data["mode"]) : "auto";
+                if (string.IsNullOrEmpty(url)) { SendDashboardActionResult("Please enter one or more URLs to download."); return; }
+                string result = await System.Threading.Tasks.Task.Run(() => {
+                    var scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "ravix_media_downloader.py");
+                    var psi = new ProcessStartInfo("python.exe", "-X utf8 \"" + scriptPath + "\" \"" + url + "\" \"" + outDir + "\" " + mode);
+                    psi.UseShellExecute = false;
+                    psi.CreateNoWindow = true;
+                    psi.RedirectStandardOutput = true;
+                    psi.RedirectStandardError = true;
+                    psi.StandardOutputEncoding = System.Text.Encoding.UTF8;
+                    using(var p = Process.Start(psi)) {
+                        string output = p.StandardOutput.ReadToEnd();
+                        p.WaitForExit();
+                        return output;
+                    }
+                });
+                SendDashboardActionResult(result);
+                return;
+            }
+            if (action == "bitrate-export") {
+                string rate=data.ContainsKey("mbps") ? Convert.ToString(data["mbps"]) : ""; double number;
+                if(!Double.TryParse(rate,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out number)||number<0.1||number>200) {SendDashboardActionResult("Enter a video bitrate between 0.1 and 200 Mbps.");return;}
+                string selected;using(var picker=new OpenFileDialog()){picker.Filter="Video files|*.mp4;*.mov;*.mkv;*.webm;*.avi|All files|*.*";if(picker.ShowDialog()!=DialogResult.OK)return;selected=picker.FileName;}
+                string result=await System.Threading.Tasks.Task.Run(()=>{var psi=new ProcessStartInfo("python.exe","-X utf8 \""+Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VideoBitrate","control.py")+"\" \""+selected+"\" "+number.ToString(System.Globalization.CultureInfo.InvariantCulture));psi.UseShellExecute=false;psi.EnvironmentVariables["RAVIX_OUTPUT_FOLDER"]=HubServer.SaveFolder;psi.CreateNoWindow=true;psi.RedirectStandardOutput=true;psi.RedirectStandardError=true;psi.StandardOutputEncoding=System.Text.Encoding.UTF8;using(var p=Process.Start(psi)){var err=p.StandardError.ReadToEndAsync();string output=p.StandardOutput.ReadToEnd();p.WaitForExit();return output;}});
+                SendDashboardActionResult(result);return;
+            }
+            if (action == "metadata-inspect" || action == "metadata-clean") {
+                string selected;
+                using(var picker = new OpenFileDialog()) { picker.Filter="Images and videos|*.jpg;*.jpeg;*.png;*.webp;*.tif;*.tiff;*.bmp;*.gif;*.avif;*.heic;*.mp4;*.mov;*.m4v|All files|*.*"; if(picker.ShowDialog()!=DialogResult.OK)return; selected=picker.FileName; }
+                string result=await System.Threading.Tasks.Task.Run(() => {
+                    var psi=new ProcessStartInfo("python.exe", "-X utf8 \""+Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MetadataCleaner","control.py")+"\" "+(action=="metadata-clean"?"clean":"inspect")+" \""+selected+"\"");
+                    psi.UseShellExecute=false;psi.EnvironmentVariables["RAVIX_OUTPUT_FOLDER"]=HubServer.SaveFolder;psi.CreateNoWindow=true;psi.RedirectStandardOutput=true;psi.RedirectStandardError=true;psi.StandardOutputEncoding=System.Text.Encoding.UTF8;
+                    using(var p=Process.Start(psi)){var err=p.StandardError.ReadToEndAsync();string output=p.StandardOutput.ReadToEnd();p.WaitForExit();return output;}
+                });
+                SendDashboardActionResult(result);return;
+            }
+            if (action == "silence-clean" || action == "silence-tight" || action == "silence-update") {
+                string input = "";
+                if (action != "silence-update") {
+                    using (var picker = new OpenFileDialog()) {
+                        picker.Filter = "Audio files|*.wav;*.mp3;*.m4a;*.flac;*.ogg;*.aac|All files|*.*";
+                        if (picker.ShowDialog() != DialogResult.OK) return;
+                        input = picker.FileName;
+                    }
+                }
+                string selected = input;
+                string result = await System.Threading.Tasks.Task.Run(() => {
+                    var psi = new ProcessStartInfo("python.exe", "-X utf8 \"" + Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"AutoEditor","control.py") + "\" " + (action == "silence-update" ? "check-update" : "clean \""+selected+"\" --preset "+(action=="silence-tight"?"tight":"natural")));
+                    psi.UseShellExecute=false;psi.EnvironmentVariables["RAVIX_OUTPUT_FOLDER"]=HubServer.SaveFolder; psi.CreateNoWindow=true; psi.RedirectStandardOutput=true; psi.RedirectStandardError=true;
+                    psi.StandardOutputEncoding=System.Text.Encoding.UTF8;
+                    using(var process=Process.Start(psi)) { var stderr=process.StandardError.ReadToEndAsync(); string output=process.StandardOutput.ReadToEnd(); process.WaitForExit(); return output; }
+                });
+                SendDashboardActionResult(result); PushDashboardState(); return;
+            }
             if (action == "workflow-open") { Process.Start("http://127.0.0.1:17841/workflow-ui"); }
             else if (action == "hyperframes-install" || action == "hyperframes-verify" || action == "hyperframes-prerequisites" || action == "hyperframes-check-update" || action == "hyperframes-update")
             {
@@ -304,6 +376,26 @@ namespace RAVIX
             {
                 LaunchReadyBrowser();
                 SendDashboardActionResult("Opening Google Flow.");
+            }
+            else if (action == "speech-sync")
+            {
+                string raw = await System.Threading.Tasks.Task.Run(() => HubServer.SpeechAdapter(new Dictionary<string, object> { { "action", "status" } }));
+                var result = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(raw);
+                SendDashboardActionResult(result != null && result.ContainsKey("ok") && Object.Equals(result["ok"], true) ? "Speech bridge is online. Checking extension heartbeat." : "Speech bridge could not start: " + (result != null && result.ContainsKey("error") ? Convert.ToString(result["error"]) : "unknown error"));
+            }
+            else if (action == "speech-open")
+            {
+                string exe = FindBrowserExe(0);
+                if (string.IsNullOrEmpty(exe)) Process.Start("https://aistudio.google.com/generate-speech");
+                else Process.Start(new ProcessStartInfo { FileName=exe, Arguments="--new-tab \"https://aistudio.google.com/generate-speech\"", UseShellExecute=true });
+                SendDashboardActionResult("Opening Google AI Studio speech in the browser.");
+            }
+            else if (action == "speech-copy-path")
+            {
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Google-Speech-Generation", "RAVIX-Speech-Assistant");
+                if (!File.Exists(Path.Combine(path, "manifest.json"))) throw new FileNotFoundException("Speech extension folder not found", path);
+                Clipboard.SetText(path);
+                SendDashboardActionResult("Speech extension folder path copied.");
             }
             else if (action == "copy-extension-path")
             {
@@ -897,7 +989,7 @@ namespace RAVIX
                     fbd.SelectedPath = HubServer.SaveFolder;
                     if (fbd.ShowDialog() == DialogResult.OK)
                     {
-                        HubServer.SaveFolder = fbd.SelectedPath;
+                        HubServer.SetOutputFolder(fbd.SelectedPath);
                         NavigateTo(4, false);
                     }
                 }
@@ -962,12 +1054,9 @@ namespace RAVIX
         private void BuildAiModelsTab()
         {
             Dictionary<string, string> paths = LoadAiModelPaths();
-            AddAiModelCard("fast", "New 2026 Model",
-                "High-speed WhisperX + stable-ts int8 forced alignment — laptop per minimum load.",
+            AddAiModelCard("fast", "Whisper large-v3 • Hindi / English",
+                "Multilingual transcription with Hindi and English word alignment. Review recognized words and timing.",
                 "WhisperX-Fast", 16, paths);
-            AddAiModelCard("legacy", "Old Model",
-                "Standard Whisper (Medium Model) — thoda slow aur heavy.",
-                "Whisper-Medium", 266, paths);
             RefreshModelProgress();
         }
 
@@ -1650,6 +1739,27 @@ namespace RAVIX
                 status["diskFreeText"] = freeGb + " GB free of " + totalGb + " GB";
                 status["diskFreePct"] = (int)Math.Round((double)drive.AvailableFreeSpace / drive.TotalSize * 100);
             }
+            string speechRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Google-Speech-Generation", "RAVIX-Speech-Assistant");
+            status["speechBridgeOnline"] = false;
+            try {
+                HttpWebRequest speechReq = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:17842/handshake");
+                speechReq.Proxy = null; speechReq.Timeout = 1200; speechReq.ReadWriteTimeout = 1200;
+                using (var speechResponse = (HttpWebResponse)speechReq.GetResponse())
+                using (var speechReader = new StreamReader(speechResponse.GetResponseStream())) {
+                    var serializer = new JavaScriptSerializer { MaxJsonLength = 67108864 };
+                    var speech = serializer.Deserialize<Dictionary<string, object>>(speechReader.ReadToEnd());
+                    status["speechBridgeOnline"] = speech != null && speech.ContainsKey("ok") && Object.Equals(speech["ok"], true) && speech.ContainsKey("bridge") && Convert.ToString(speech["bridge"]) == "RAVIX-Speech-Bridge";
+                    if (speech != null && speech.ContainsKey("client")) {
+                        var client = speech["client"] as Dictionary<string, object>;
+                        if (client != null) status["speechClient"] = new Dictionary<string, object> {
+                            { "last_seen", client.ContainsKey("last_seen") ? client["last_seen"] : 0 },
+                            { "url", client.ContainsKey("url") ? client["url"] : "" }
+                        };
+                    }
+                }
+            } catch { }
+            status["speechFilesInstalled"] = File.Exists(Path.Combine(speechRoot, "manifest.json")) && File.Exists(Path.Combine(speechRoot, "bridge", "server.py"));
+            status["speechCliInstalled"] = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SpeechControl", "speech-control.cjs"));
             status["hubOnline"] = hub;
             status["hubStatusKnown"] = hub;
             status["hubLastSuccess"] = _lastHubSuccess==DateTime.MinValue ? "" : _lastHubSuccess.ToString("o");
@@ -1683,6 +1793,9 @@ namespace RAVIX
             ti=ti && tv!=null && tv.ContainsKey("ok") && Convert.ToBoolean(tv["ok"]);
             bool tb=tess.ContainsKey("busy") && Convert.ToBoolean(tess["busy"]);
             models.Add(new Dictionary<string,object> { {"id","tesseract_engine"},{"name","Tesseract 0.4.0 editing engine"},{"category","Local render engine"},{"required",false},{"ready",ti},{"path",RavixTesseract.Root},{"downloadable",true},{"busy",tb},{"percent",0},{"progress",tess.ContainsKey("message")?tess["message"]:"Not checked"},{"guide","Official Windows runtime, SHA-256 checked. No extra AI model required. See Tesseract tab for render verification."} });
+            models.Add(new Dictionary<string,object>{{"id","auto_editor"},{"name","Auto-Editor Silence Cleaner"},{"category","Local audio tool"},{"required",false},{"ready",File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"AutoEditor","auto-editor.exe"))},{"path",Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"AutoEditor")},{"downloadable",false},{"busy",false},{"percent",0},{"progress","Installed 31.9.0; check updates in Silence Cleaner tab"},{"guide","Natural/Tight presets and official release check in Silence Cleaner. No AI model required."}});
+            models.Add(new Dictionary<string,object>{{"id","metadata_cleaner"},{"name","Metadata Cleaner"},{"category","Local privacy tool"},{"required",false},{"ready",File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MetadataCleaner","control.py"))},{"path",Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MetadataCleaner")},{"downloadable",false},{"busy",false},{"percent",0},{"progress","Local tool installed; see Metadata Cleaner tab"},{"guide","Inspect or remove supported EXIF, XMP and C2PA metadata from a copy. Invisible pixel watermarks are not verified."}});
+            models.Add(new Dictionary<string,object>{{"id","video_bitrate"},{"name","Video Bitrate Export"},{"category","Local video tool"},{"required",false},{"ready",File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VideoBitrate","control.py"))},{"path",Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VideoBitrate")},{"downloadable",false},{"busy",false},{"percent",0},{"progress","FFmpeg two-pass video export"},{"guide","Select target bitrate in Mbps; re-encoding cannot restore lost detail."}});
             status["models"] = models;
             status["modelRepairMessage"] = AiEngineManager.DashboardRepairMessage;
             List<Dictionary<string, object>> matrix = new List<Dictionary<string, object>>();
@@ -1697,13 +1810,8 @@ namespace RAVIX
             AddMatrixFile(matrix, "RAVIX Flow", "Extension worker", Path.Combine(app, @"extension\service-worker-loader.js"), false, "repair-extension");
             AddMatrixFile(matrix, "Premiere", "Studio plugin manifest", Path.Combine(PremiereEngine.CepExtensionDir, @"CSXS\manifest.xml"), false, "repair-premiere-plugin");
             AddMatrixFile(matrix, "Premiere", "Studio bridge script", Path.Combine(PremiereEngine.CepExtensionDir, @"jsx\host.jsx"), false, "repair-premiere-plugin");
-            string[] scripts = { @"skills\vox-doc\scripts\align.py", @"skills\vox-doc\scripts\cutout.py",
-                @"skills\vox-doc\scripts\elements.py", @"skills\vox-doc\scripts\render.py",
-                @"skills\vox-doc\scripts\premiere_bridge.py", @"skills\vox-doc-sound\scripts\mix.py" };
+            string[] scripts = { @"visual\align.py", @"visual\cutout.py", @"visual\elements.py", @"visual\render.py", @"visual\premiere_bridge.py", @"audio\mix.py" };
             foreach (string script in scripts) AddMatrixFile(matrix, "Python pipeline", Path.GetFileName(script), Path.Combine(vox, script), false, "");
-            string[] sfx = { @"skills\vox-doc-sound\sfx\Kenney_CC0\PopClick", @"skills\vox-doc-sound\sfx\Kenney_CC0\Paper",
-                @"skills\vox-doc-sound\sfx\Kenney_CC0\Emphasis", @"skills\vox-doc-sound\sfx\StableAudio\Ambience" };
-            foreach (string asset in sfx) AddMatrixFile(matrix, "Sound assets", Path.GetFileName(asset), Path.Combine(vox, asset), true, "");
             foreach (ModelComponentItem item in AiEngineManager.Catalog)
                 matrix.Add(new Dictionary<string, object> { { "category", item.Category }, { "name", item.Title }, { "path", item.CustomPath },
                     { "ready", AiEngineManager.IsItemLive(item) }, { "action", string.IsNullOrEmpty(item.DirectUrl) ? "" : "repair-model" },

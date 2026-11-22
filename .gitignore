@@ -14,12 +14,16 @@ __pycache__/
 *.tar
 *.tar.gz
 *.exe.WebView2/
+awesome-image-video-prompts/
 
 # Build artifacts & temp
 [Bb]in/
 [Oo]bj/
 *.log
 *.tmp
+*.sqlite3
+*.db
+speech-bridge-data/
 .vs/
 .idea/
 .vscode/

@@ -10,9 +10,9 @@ Read ../../START_HERE.md first. This adapted skill overrides the original standa
 - **visual**: Bespoke cutout objects on warm paper, meaningful maps, evidence-led comparisons. Draw exact clocks, charts and numbers in code.
 - **motion**: Enter each object on the aligned word naming it. Purposeful pans, pins, arrows and highlighted facts. Hold completed changes when narration timing permits.
 - **text**: Readable Hindi labels, concise facts, exact units and dates. Never add scene numbers.
-- **sound**: Use existing RAVIX voiceover and SFX only. No background music. Never import Vox voice, alignment or sound tools.
+- **sound**: Use existing RAVIX voiceover only. Sound effects are handled by Real-SFX / Earshot AI. No background music. Never import Vox voice, alignment or sound tools.
 - **avoid**: Generic repeated artwork, incorrect data, misleading maps, clutter, guessed timing.
-- **tools**: RAVIX Flow Agent Mode; HyperFrames motion; optional Tesseract; existing FFmpeg + SFX
+- **tools**: RAVIX Flow Agent Mode; HyperFrames motion; optional Tesseract; existing FFmpeg
 - **scene_method**: Core Scene Breakdown Example 1; creative draft parallel to existing WhisperX forced alignment.
 
 Make bespoke objects for spoken nouns. Build data-bearing clocks, charts, map pins, counters and labels in code with verified values. Use measured geographic references for map accuracy; never present generated borders as evidence. Place visuals on the corresponding aligned words. Use a cream paper palette, coral highlights and muted blue contrast with clear Hindi typography. Keep visual changes readable without changing narration speed. Inspect end-frame contact sheets and motion playback; repair only failed scenes.

@@ -94,7 +94,7 @@ namespace RAVIX
             var result=new Dictionary<string,object>();
             try { if(File.Exists(path)) result=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(path)); } catch {}
             lock(UpdateLock) { result["busy"]=Updating.Contains(id); }
-            bool supported=id=="hyperframes_engine" || id=="whisperx_fast_2026" || id=="rembg_u2netp_2026" || id=="whisper_medium_legacy" || id=="yt_dlp" || id=="earshot_engine" || id=="real_sfx_engine" || id=="openverse_sound_library" || id=="agent_desktop_engine" || id=="agent_browser_engine" || id=="agent_skills_engine" || id=="mediapipe_cutout_2026" || id=="modnet_video_2026" || id=="rvm_video_2026" || id=="birefnet_lite_2026";
+            bool supported=id=="hyperframes_engine" || id=="whisperx_fast_2026" || id=="rembg_u2netp_2026" || id=="whisper_medium_legacy" || id=="yt_dlp" || id=="earshot_engine" || id=="real_sfx_engine" || id=="openverse_sound_library" || id=="agent_desktop_engine" || id=="agent_browser_engine" || id=="agent_skills_engine" || id=="mediapipe_cutout_2026" || id=="modnet_video_2026" || id=="rvm_video_2026" || id=="birefnet_lite_2026" || id=="awesome_prompts_engine";
             result["supported"]=supported;
             if(supported && (!File.Exists(path) || DateTime.UtcNow-File.GetLastWriteTimeUtc(path)>TimeSpan.FromHours(24))) StartUpdate(id,false);
             return result;
@@ -128,13 +128,13 @@ namespace RAVIX
             {
                 Number = 1,
                 Id = "whisperx_fast_2026",
-                Title = "1. ⭐ [MANDATORY] WhisperX + Faster-Whisper + Stable-TS (Int8 2026 Engine)",
+                Title = "1. WhisperX + Whisper large-v3 (Hindi / English)",
                 Category = "AI Model",
                 IsMandatory = true,
-                Description = "High-speed word-by-word forced alignment engine (minimum laptop load, int8 quantized).",
-                DirectUrl = "https://huggingface.co/Systran/faster-whisper-base/resolve/main/model.bin",
+                Description = "Whisper large-v3 multilingual transcription with Hindi and English word alignment. Review the transcript and timing.",
+                DirectUrl = "https://huggingface.co/Systran/faster-whisper-large-v3/resolve/main/model.bin",
                 stringPipPackages = "whisperx faster-whisper stable-ts-whisperless huggingface_hub[hf_xet]",
-                VerifyRelativePath = @"WhisperX-Fast\models\faster-whisper-base\model.bin",
+                VerifyRelativePath = @"WhisperX-Fast\models\faster-whisper-large-v3\model.bin",
                 CustomPath = Path.Combine(GlobalModelsRoot, "WhisperX-Fast"),
                 FixGuideSteps = "1. Close any running python.exe processes locking site-packages.\n2. Ensure FFmpeg is linked.\n3. Click 'Auto-Repair' to unlock files and re-verify model.bin + venv."
             });
@@ -146,7 +146,7 @@ namespace RAVIX
                 Title = "2. ⭐ [MANDATORY] Wav2Vec2 Phoneme Aligner (Hindi + English Word Sync)",
                 Category = "AI Model",
                 IsMandatory = true,
-                Description = "Exact millisecond word-level timestamp alignment model used by WhisperX for Hindi & English.",
+                Description = "Standalone Hindi alignment model. Voice timing uses the Hindi and English aligners in the WhisperX large-v3 package.",
                 DirectUrl = "https://huggingface.co/theainerd/Wav2Vec2-large-xlsr-hindi/resolve/main/pytorch_model.bin",
                 stringPipPackages = "",
                 VerifyRelativePath = @"Wav2Vec2-Align\pytorch_model.bin",
@@ -248,35 +248,9 @@ namespace RAVIX
                 FixGuideSteps = "1. Verifies system PATH for ffmpeg.exe.\n2. Copies/links ffmpeg.exe & ffprobe.exe into WhisperX runtime Scripts folder so libtorchcodec never fails."
             });
 
-            Catalog.Add(new ModelComponentItem
-            {
-                Number = 5,
-                Id = "sfx_sound_engine",
-                Title = "5. ⭐ [MANDATORY] 2026 Sound Effects Library (Kenney CC0 + StableAudio Ambience)",
-                Category = "Audio Assets",
-                IsMandatory = true,
-                Description = "All Pop, Click, Paper, Map, Reveal, Impact SFX + Ambience (Background Music excluded as requested).",
-                DirectUrl = "",
-                stringPipPackages = "",
-                VerifyRelativePath = @"skills\vox-doc-sound\sfx\Kenney_CC0",
-                CustomPath = VoxDocRoot,
-                FixGuideSteps = "1. Verifies Kenney_CC0 and StableAudio/Ambience folders inside vox-doc.\n2. Ensures mix.py runs in SFX-only mode without requiring a music/ folder."
-            });
 
-            Catalog.Add(new ModelComponentItem
-            {
-                Number = 6,
-                Id = "whisper_medium_legacy",
-                Title = "6. [OPTIONAL] Standard Whisper (Medium Model — Old Legacy Heavy Model)",
-                Category = "Legacy Model",
-                IsMandatory = false,
-                Description = "Old pipeline Whisper Medium model (~1.5 GB) — slower and heavier on RAM/VRAM.",
-                DirectUrl = "https://huggingface.co/Systran/faster-whisper-medium/resolve/main/model.bin",
-                stringPipPackages = "faster-whisper",
-                VerifyRelativePath = @"Whisper-Medium-Legacy\model.bin",
-                CustomPath = Path.Combine(GlobalModelsRoot, "Whisper-Medium-Legacy"),
-                FixGuideSteps = "1. Optional legacy model.\n2. Click 'Auto-Repair' or 'Download' if you specifically want the heavy Medium weights."
-            });
+
+
 
             Catalog.Add(new ModelComponentItem
             {
@@ -382,6 +356,19 @@ namespace RAVIX
                 CustomPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm"),
                 FixGuideSteps = "1. Installed globally via npm install -g skills.\n2. Connects to skills.sh registry.\n3. Enables one-click installation of modular AI capabilities."
             });
+            Catalog.Add(new ModelComponentItem
+            {
+                Number = 16,
+                Id = "awesome_prompts_engine",
+                Title = "16. 🎬 [PROMPT ENGINE] Awesome Image & Video Prompts (Hollywood & SOTA Multi-Model Library)",
+                Category = "Prompt Engine",
+                IsMandatory = true,
+                Description = "Master prompt engineering & camera-motion recipes for Veo, Sora, Kling, Wan, Midjourney, and Flux. 100% copy-ready cinematography, lighting, and composition formulas.",
+                DirectUrl = "https://github.com/ai-boost/awesome-image-video-prompts.git",
+                VerifyRelativePath = @"awesome-image-video-prompts\README.md",
+                CustomPath = Path.Combine(GlobalModelsRoot, "awesome-image-video-prompts"),
+                FixGuideSteps = "Verified and live locally. Use Git pull or Repair / Reinstall to sync latest updates from GitHub."
+            });
 
 
         }
@@ -398,6 +385,12 @@ namespace RAVIX
                     using(var process=new Process{StartInfo=new ProcessStartInfo(exe,"--version"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true}})
                     {process.Start();if(!process.WaitForExit(5000)){process.Kill();return false;}return process.ExitCode==0&&!String.IsNullOrWhiteSpace(process.StandardOutput.ReadToEnd());}
                 }
+                if (item.Id == "awesome_prompts_engine")
+                {
+                    string target = Path.Combine(item.CustomPath, "README.md");
+                    return File.Exists(target) && (new FileInfo(target).Length > 50);
+                }
+
                 if (item.Id == "earshot_engine")
                 {
                     string target = Path.Combine(item.CustomPath, @"earshot\__init__.py");
@@ -412,6 +405,11 @@ namespace RAVIX
                 {
                     string npmGlobal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"npm\agent-browser.cmd");
                     return File.Exists(npmGlobal) || IsCommandInPath("agent-browser.cmd");
+                }
+                if (item.Id == "awesome_prompts_engine")
+                {
+                    string target = Path.Combine(item.CustomPath, "README.md");
+                    return File.Exists(target) && (new FileInfo(target).Length > 50);
                 }
                 if (item.Id == "agent_skills_engine")
                 {
@@ -484,9 +482,16 @@ if (item.Id == "sfx_sound_engine")
                 }
                 if (item.Id == "whisperx_fast_2026")
                 {
-                    string venvPy = Path.Combine(GlobalModelsRoot, @"WhisperX-Fast\runtime\Scripts\python.exe");
-                    string weightFile = Path.Combine(item.CustomPath, "model.bin");
-                    return File.Exists(venvPy) && File.Exists(Path.Combine(item.CustomPath, "setup.ok"));
+                    string root = Path.Combine(GlobalModelsRoot, "WhisperX-Fast");
+                    string venvPy = Path.Combine(root, @"runtime\Scripts\python.exe");
+                    string asr = Path.Combine(root, @"models\faster-whisper-large-v3\model.bin");
+                    string config = Path.Combine(root, @"models\faster-whisper-large-v3\config.json");
+                    string tokenizer = Path.Combine(root, @"models\faster-whisper-large-v3\tokenizer.json");
+                    string hindi = Path.Combine(root, @"models\hindi-align\pytorch_model.bin");
+                    string english = Path.Combine(root, @"cache\wav2vec2_fairseq_large_lv60k_asr_ls960.pth");
+                    return File.Exists(venvPy) && File.Exists(asr) && new FileInfo(asr).Length == 3087284237L
+                        && File.Exists(config) && File.Exists(tokenizer) && File.Exists(hindi)
+                        && File.Exists(english) && new FileInfo(english).Length == 1262046195L;
                 }
                 string targetFile = Path.Combine(item.CustomPath, Path.GetFileName(item.VerifyRelativePath));
                 return File.Exists(targetFile) && (new FileInfo(targetFile).Length > 1024);
@@ -815,26 +820,8 @@ if (item.Id == "sfx_sound_engine")
                 rows.Add(new string[] { Catalog[i].Category.ToUpperInvariant(), Catalog[i].Title, ok ? "true" : "false", ok ? "100% Verified Ready" : "Missing / Needs Repair", "model_" + i.ToString() });
             }
 
-            // Check vox-doc Python Pipeline Scripts & SFX Folders
-            string[] scripts = new string[] {
-                @"skills\vox-doc\scripts\align.py",
-                @"skills\vox-doc\scripts\cutout.py",
-                @"skills\vox-doc\scripts\elements.py",
-                @"skills\vox-doc\scripts\render.py",
-                @"skills\vox-doc\scripts\premiere_bridge.py",
-                @"skills\vox-doc-sound\scripts\mix.py",
-                @"skills\vox-doc-sound\sfx\Kenney_CC0\PopClick",
-                @"skills\vox-doc-sound\sfx\Kenney_CC0\Paper",
-                @"skills\vox-doc-sound\sfx\Kenney_CC0\Emphasis",
-                @"skills\vox-doc-sound\sfx\StableAudio\Ambience"
-            };
-
-            for (int i = 0; i < scripts.Length; i++)
-            {
-                string full = Path.Combine(VoxDocRoot, scripts[i]);
-                bool exists = File.Exists(full) || Directory.Exists(full);
-                rows.Add(new string[] { "PIPELINE ASSET", scripts[i], exists ? "true" : "false", exists ? "100% Ready in vox-doc" : "Path Missing", "asset" });
-            }
+            string[] scripts = { @"visual\align.py", @"visual\cutout.py", @"visual\elements.py", @"visual\render.py", @"visual\premiere_bridge.py", @"audio\mix.py" };
+            foreach(string script in scripts) { string full=Path.Combine(VoxDocRoot,script); bool exists=File.Exists(full); rows.Add(new string[] { "PIPELINE ASSET", script, exists ? "true" : "false", exists ? "Ready in VideoTools" : "Path Missing", "asset" }); }
 
             int y = 48;
             int btnAreaWidth = 152;
@@ -1044,8 +1031,37 @@ if (item.Id == "sfx_sound_engine")
                     item.CustomPath = targetDir;
                 }
 
+                // WhisperX uses its dedicated setup, which installs and validates all three models.
+                // Do not kill unrelated Python processes or download a lone model.bin into the root.
+                if (item.Id == "whisperx_fast_2026")
+                {
+                    string setup = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "model_setup.py");
+                    string python = FindPythonExe();
+                    if (string.IsNullOrEmpty(python) || !File.Exists(setup)) throw new IOException("Python or model_setup.py is missing.");
+                    item.DashboardMeasured = false;
+                    UpdateItemUI(ownerForm, item, 0, "Installing Whisper large-v3 and Hindi / English aligners...", Color.Gold, false);
+                    RunProcessCapture(python, "\"" + setup + "\" --mode fast --target \"" + GlobalModelsRoot + "\"", AppDomain.CurrentDomain.BaseDirectory);
+                    if (!IsItemLive(item)) throw new IOException("Whisper large-v3 or an alignment model is missing or incomplete. Check the setup log.");
+                    UpdateItemUI(ownerForm, item, 100, "Installed: large-v3 and Hindi / English aligners", Color.FromArgb(75, 235, 145), true);
+                    return;
+                }
+
                 // Step 1: Kill any locked python process inside runtime so [WinError 5] Access Denied NEVER happens
                 if(item.Id!="yt_dlp")KillLockedRuntimePython(GlobalModelsRoot);
+
+                                if (item.Id == "awesome_prompts_engine")
+                {
+                    item.DashboardMeasured = false;
+                    UpdateItemUI(ownerForm, item, 0, "Indexing " + item.Title + "...", Color.Gold, false);
+                    string indexScript = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "prompt_engine.py");
+                    if (File.Exists(indexScript))
+                    {
+                        RunProcessCapture(FindPythonExe(), "\"" + indexScript + "\" --index", AppDomain.CurrentDomain.BaseDirectory);
+                    }
+                    if (!IsItemLive(item)) throw new IOException("Setup could not be verified for " + item.Title);
+                    UpdateItemUI(ownerForm, item, 100, "100% • 🟢 LIVE & VERIFIED READY", Color.FromArgb(75, 235, 145), true);
+                    return;
+                }
 
                 if (item.Id == "earshot_engine" || item.Id == "real_sfx_engine" || item.Id == "openverse_sound_library")
                 {

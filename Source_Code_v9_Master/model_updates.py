@@ -3,12 +3,39 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 ROOT=Path(__file__).resolve().parent
-PACKAGES={'whisperx_fast_2026':'whisperx','rembg_u2netp_2026':'rembg','whisper_medium_legacy':'faster-whisper','mediapipe_cutout_2026':'mediapipe'}
-def run(command):
-    return subprocess.check_output(command,timeout=1800,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace').strip()
+PACKAGES={'whisperx_fast_2026':'whisperx','rembg_u2netp_2026':'rembg','whisper_medium_legacy':'faster-whisper'}
+
+def _version_newer(latest, installed):
+    """Safely compare version strings numerically, not lexicographically."""
+    try:
+        def parts(v):
+            return tuple(int(x) for x in re.findall(r'\d+', str(v)))
+        return parts(latest) > parts(installed)
+    except (ValueError, TypeError):
+        return str(latest) != str(installed)
+def run(command, timeout=1800, progress_callback=None):
+    """Run a command with timeout and optional line-by-line progress reporting."""
+    if progress_callback:
+        proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding='utf-8', errors='replace')
+        lines = []
+        import threading
+        def reader():
+            for line in proc.stdout:
+                lines.append(line.rstrip())
+                progress_callback(line.rstrip())
+        t = threading.Thread(target=reader, daemon=True)
+        t.start()
+        t.join(timeout=timeout)
+        if proc.poll() is None:
+            proc.kill()
+            raise subprocess.TimeoutExpired(command, timeout)
+        proc.wait()
+        return '\n'.join(lines).strip()
+    return subprocess.check_output(command,timeout=timeout,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace').strip()
 def main():
     p=argparse.ArgumentParser(); p.add_argument('id'); p.add_argument('--install',action='store_true'); a=p.parse_args()
-    if a.id not in PACKAGES and a.id not in ('hyperframes_engine','yt_dlp','earshot_engine','real_sfx_engine','openverse_sound_library', 'agent_desktop_engine', 'agent_browser_engine', 'agent_skills_engine', 'modnet_video_2026', 'rvm_video_2026', 'birefnet_lite_2026'): raise ValueError('Unsupported update target')
+    if a.id not in PACKAGES and a.id not in ('hyperframes_engine','yt_dlp','earshot_engine','real_sfx_engine','openverse_sound_library', 'agent_desktop_engine', 'agent_browser_engine', 'agent_skills_engine'): raise ValueError('Unsupported update target')
     folder=ROOT/'Data'/'updates'; folder.mkdir(parents=True,exist_ok=True)
     target=folder/(a.id+'.json')
     result={'checked':datetime.now(timezone.utc).isoformat(),'available':False}
@@ -35,7 +62,7 @@ def main():
                     latest = rel.get('tag_name', '0.4.0').lstrip('v')
             except Exception:
                 pass
-            available = installed != latest and latest > installed
+            available = _version_newer(latest, installed)
             result.update(installed=installed, latest=latest, available=available)
             result['message'] = ('Update available: ' + installed + ' -> ' + latest) if available else ('Up to date: ' + installed + ' (Procedural forge & sync ready)')
             if a.install:
@@ -76,7 +103,7 @@ def main():
                     latest = npm_out.strip()
             except Exception:
                 pass
-            available = installed != latest and latest > installed
+            available = _version_newer(latest, installed)
             result.update(installed=installed, latest=latest, available=available)
             result['message'] = ('Update available: ' + installed + ' -> ' + latest) if available else ('Up to date: ' + installed + ' (Headless Isolated CDP Browser Ready)')
             if a.install:
@@ -97,7 +124,7 @@ def main():
                     latest = npm_out.strip()
             except Exception:
                 pass
-            available = installed != latest and latest > installed
+            available = _version_newer(latest, installed)
             result.update(installed=installed, latest=latest, available=available)
             result['message'] = ('Update available: ' + installed + ' -> ' + latest) if available else ('Up to date: ' + installed + ' (skills.sh AI Skills Ecosystem Active)')
             if a.install:
@@ -117,7 +144,7 @@ def main():
                     latest = npm_out.strip()
             except Exception:
                 pass
-            available = installed != latest and latest > installed
+            available = _version_newer(latest, installed)
             result.update(installed=installed, latest=latest, available=available)
             result['message'] = ('Update available: ' + installed + ' -> ' + latest) if available else ('Up to date: ' + installed + ' (Windows UIA Native Automation & Computer Use Live)')
             if a.install:
@@ -173,60 +200,14 @@ def main():
             return
         if a.id=='hyperframes_engine':
             home=ROOT/'HyperFrames by HeyGen'
-            installed=json.loads((home/'node_modules/hyperframes/package.json').read_text())['version']
+            pkg_path = home/'node_modules/hyperframes/package.json'
+            if not pkg_path.is_file():
+                result.update(installed='not installed', available=True, message='HyperFrames package not found; install it first')
+                if not a.install: return
+                installed = '0.0.0'
+            else:
+                installed=json.loads(pkg_path.read_text())['version']
             url='https://registry.npmjs.org/hyperframes/latest'
-        elif a.id in ('modnet_video_2026', 'rvm_video_2026', 'birefnet_lite_2026'):
-            # ── ONNX-file engines: direct HuggingFace download, no pip package ──────────
-            _ONNX_META = {
-                'modnet_video_2026': {
-                    'dir': 'MODNet-Video',
-                    'filename': 'modnet_photographic_portrait_matting.onnx',
-                    'url': 'https://huggingface.co/TheEeeeLin/HivisionIDPhotos_matting/resolve/034769305faf641ad94edfac654aba13be06e816/modnet_photographic_portrait_matting.onnx',
-                    'size_mb': 25,
-                },
-                'rvm_video_2026': {
-                    'dir': 'RVM-Video',
-                    'filename': 'rvm_mobilenetv3_fp16.onnx',
-                    'url': 'https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp16.onnx',
-                    'size_mb': 8,
-                },
-                'birefnet_lite_2026': {
-                    'dir': 'BiRefNet-Lite',
-                    'filename': 'birefnet-lite.onnx',
-                    'url': 'https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx',
-                    'size_mb': 95,
-                },
-            }
-            meta = _ONNX_META[a.id]
-            model_dir = ROOT / 'RAVIX AI Models' / meta['dir']
-            model_file = model_dir / meta['filename']
-            installed_mb = model_file.stat().st_size // (1024 * 1024) if model_file.exists() else 0
-            installed_str = f"{installed_mb} MB" if model_file.exists() else "Not downloaded"
-            latest_str = f"~{meta['size_mb']} MB"
-            result.update(installed=installed_str, latest=latest_str, available=not model_file.exists())
-            result['message'] = ('Ready: ' + installed_str) if model_file.exists() else f"Download needed: {meta['filename']} (~{meta['size_mb']} MB)"
-            if a.install and not model_file.exists():
-                model_dir.mkdir(parents=True, exist_ok=True)
-                temp_file = model_dir / (meta['filename'] + '.download')
-                try:
-                    status(f"Downloading {meta['filename']} (~{meta['size_mb']} MB) from HuggingFace…")
-                    req = urllib.request.Request(meta['url'], headers={'User-Agent': 'RAVIX/10'})
-                    with urllib.request.urlopen(req, timeout=120) as response, temp_file.open('wb') as out_f:
-                        total = int(response.headers.get('Content-Length', '0'))
-                        result.update(totalBytes=total, receivedBytes=0, progressMeasured=total > 0)
-                        received = 0
-                        while True:
-                            block = response.read(1024 * 1024)
-                            if not block: break
-                            out_f.write(block); received += len(block)
-                            result['receivedBytes'] = received
-                            status(f"Downloading {meta['filename']}: {received // (1024*1024)} MB / {meta['size_mb']} MB")
-                    result['progressMeasured'] = False
-                    temp_file.replace(model_file)
-                    result.update(available=False, installed=f"{model_file.stat().st_size // (1024*1024)} MB", message=f"Downloaded and ready: {meta['filename']}")
-                finally:
-                    if temp_file.exists(): temp_file.unlink()
-            return
         elif a.id in PACKAGES:
             package=PACKAGES[a.id]
             installed=run([str(python),'-c',"from importlib.metadata import version; print(version(%r))"%package])
@@ -243,24 +224,21 @@ def main():
         result['message']=('Update available: '+installed+' → '+latest) if available else 'Up to date: '+installed
         if a.install and available:
             status('Installing '+latest+'; package manager does not report a reliable total size.')
+            def _pip_progress(line):
+                if line and ('Downloading' in line or 'Installing' in line or 'Collecting' in line or 'Building' in line):
+                    status('Installing '+latest+': '+line[:200])
             if a.id=='hyperframes_engine':
-                run(['cmd.exe','/d','/c','npm.cmd','install','--prefix',str(home),'hyperframes@'+latest,'--no-audit','--no-fund'])
+                run(['cmd.exe','/d','/c','npm.cmd','install','--prefix',str(home),'hyperframes@'+latest,'--no-audit','--no-fund'], progress_callback=_pip_progress)
                 status('Package downloaded; verifying HyperFrames render…')
                 run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(home/'Manage-HyperFrames.ps1'),'-Action','verify'])
                 (home/'version.txt').write_text(latest)
             else:
-                run([str(python),'-m','pip','install','--upgrade',package+'=='+latest,'transformers<5'])
+                run([str(python),'-m','pip','install','--upgrade',package+'=='+latest,'transformers<5'], progress_callback=_pip_progress)
                 status('Package installed; checking dependencies and model…')
                 run([str(python),'-m','pip','check'])
                 if package=='whisperx':
                     run([str(python),'-c',"import whisperx; whisperx.load_align_model('hi','cpu',model_name=%r)"%str(ROOT/'RAVIX AI Models/WhisperX-Fast/models/hindi-align')])
                     (ROOT/'RAVIX AI Models/WhisperX-Fast/setup.ok').write_text('WhisperX '+latest)
-                elif package=='mediapipe':
-                    mp_dir = ROOT / 'RAVIX AI Models' / 'MediaPipe-Cutout'
-                    mp_dir.mkdir(parents=True, exist_ok=True)
-                    # Quick self-test: verify mediapipe imports and version
-                    run([str(python),'-c','import mediapipe as mp; print("MediaPipe", mp.__version__, "OK")'])
-                    (mp_dir / 'mediapipe_check.ok').write_text('mediapipe ' + latest)
             result.update(available=False,installed=latest,message='Updated and verified: '+latest)
     except Exception as e: result.update(available=False,message='Check/update failed: '+str(e)[-1500:])
     finally:

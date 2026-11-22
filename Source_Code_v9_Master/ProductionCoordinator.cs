@@ -134,7 +134,7 @@ namespace RAVIX
                 File.WriteAllText(lines, "id\tstart\tdur\ttext\r\n1\t0\t" + duration.ToString(CultureInfo.InvariantCulture) + "\t" + Regex.Replace(script, @"\s+", " ") + "\r\n", new UTF8Encoding(false));
                 string python = Path.Combine(AiEngineManager.GlobalModelsRoot, @"WhisperX-Fast\runtime\Scripts\python.exe");
                 if (!File.Exists(python)) python = "python.exe";
-                string alignScript = Path.Combine(AiEngineManager.VoxDocRoot, @"skills\vox-doc\scripts\align.py");
+                string alignScript = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"VideoTools\visual\align.py");
                 if (!File.Exists(alignScript)) throw new FileNotFoundException("Word alignment script missing", alignScript);
                 Execute(python, Quote(alignScript) + " --vo " + Quote(audio) + " --lines " + Quote(lines) + " --out " + Quote(words) + " --json " + Quote(wordJson) + " --model small", 600000);
                 object[] aligned = Json.DeserializeObject(File.ReadAllText(wordJson, Encoding.UTF8)) as object[];

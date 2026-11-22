@@ -1,0 +1,7 @@
+# Google Speech Generation in RAVIX
+
+The original unpacked extension and its bridge live under `Google-Speech-Generation/RAVIX-Speech-Assistant`. The copied historical queue, token, scripts, examples and audio remain under `Google-Speech-Generation`. Load that unpacked folder in the browser if switching the existing extension to this location; avoid loading both copies at once. The signed-in AI Studio tab is used directly; no API key is required by this integration.
+
+`ravix speech status` starts the local bridge if needed and prints status. `ravix speech generate path/to/project.json` submits the existing `generate_screenplay` action and returns a job ID. `ravix speech job <id>` inspects that job. `ravix speech enqueue <action> [payload.json]` exposes scan, setup_screenplay, run, get_audio and download. These are the extension's existing actions, not new implementations. Record the job ID and inspect it before retrying any uncertain operation.
+
+AI agents connected through `flow_connector_agent` can call `ravix_speech` using `action` = `guide`, `status`, `enqueue`, or `job`; enqueue also takes `command` and `payload`. The bridge listens on localhost port 17842. Keep its token private. This integration does not certify browser automation, audio content, costs, or output association; verify results in AI Studio and the actual audio file. The current bridge allows unauthenticated loopback requests and has broad CORS; use it only on a trusted computer and do not run it when it is not needed.

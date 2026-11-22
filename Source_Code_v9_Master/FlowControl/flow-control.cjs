@@ -5,11 +5,12 @@ async function api(route,body){const r=await fetch(base+route,{...(body?{method:
 async function action(request){let r=await api('/flow_instant_action',request);if(r.ok===false)throw Error(r.error);const id=r.action_id;emit({receipt:id,request});for(let i=0;['queued','pending'].includes(r.status)&&i<60;i++){await new Promise(resolve=>setTimeout(resolve,500));r=await api('/flow_instant_action/status?action_id='+encodeURIComponent(id));}if(['queued','pending'].includes(r.status))return {ok:false,status:'pending',action_id:id,message:'Do not resubmit. Use result with this action ID.'};return r;}
 async function main(args){const [cmd,id,value]=args;let r;
  if(cmd==='run'){
-   const options={mode:'agent',media_type:'video'};const words=[];
+   const options={mode:'agent'};const words=[];
    const names={'--mode':'mode','--type':'media_type','--ratio':'aspect_ratio','--project':'project_name','--scene':'scene_id','--file':'file'};
    for(let i=1;i<args.length;i++){const token=args[i];if(token==='--'){words.push(...args.slice(i+1));break;}if(names[token]){if(!args[i+1]||args[i+1].startsWith('--'))throw Error('Missing value for '+token);options[names[token]]=args[++i];}else if(token.startsWith('--'))throw Error('Unknown option '+token);else words.push(token);}
    if(!['agent','direct'].includes(options.mode))throw Error('Mode must be agent or direct');
-   if(!['image','video'].includes(options.media_type))throw Error('Type must be image or video');
+   if(!options.media_type)throw Error("Explicit media type required: pass '--type image' or '--type video'");
+   if(!['image','video'].includes(options.media_type))throw Error("Type must be image or video; received: '"+options.media_type+"'");
    if(options.aspect_ratio&&!['1:1','16:9','9:16','4:3','3:4'].includes(options.aspect_ratio))throw Error('Unsupported aspect ratio');
    if(options.file&&words.length)throw Error('Use either --file or prompt text');
    const prompt=options.file?require('node:fs').readFileSync(options.file,'utf8').replace(/^\uFEFF/,''):words.join(' ');

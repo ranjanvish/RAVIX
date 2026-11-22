@@ -132,9 +132,17 @@ def guide():
             'limits': 'No pixel-perfect guarantee. Image references provide no observed motion. Palette/frame-difference/audio-onset metrics are proxies, not semantic similarity or beat truth. External costs require an explicit budget; unknown-price jobs require explicit cost acknowledgement.'}
 
 
-def frame_metrics(path):
+try:
     import numpy as np
     from PIL import Image
+except ImportError:
+    np = None
+    Image = None
+
+
+def frame_metrics(path):
+    if np is None or Image is None:
+        raise ImportError("numpy and Pillow are required for frame_metrics; install them with: pip install numpy Pillow")
     with Image.open(path) as im:
         rgb = np.asarray(im.convert('RGB').resize((96, 96)), dtype=np.float32) / 255
         thumb = im.convert('RGB').resize((96, 96)).quantize(colors=5)
@@ -392,8 +400,11 @@ def render_shot(s, shot, folder):
     for is_out, value in enumerate(shot['fade_seconds']):
         if value: filters += [f'fade=t={"out" if is_out else "in"}:st={duration-value if is_out else 0}:d={value}:color={shot["background"]}']
     if shot.get('text_layers'):
-        ass_file(target/'layers.ass', shot['text_layers'], s['size'])
-        filters += ["subtitles=filename=layers.ass"]
+        ass_path = target/'layers.ass'
+        ass_file(ass_path, shot['text_layers'], s['size'])
+        # Use absolute path with proper escaping for FFmpeg libass
+        escaped_ass = str(ass_path.resolve()).replace('\\', '/').replace(':', '\\\\:').replace("'", "\\\\'")
+        filters += [f"subtitles=filename='{escaped_ass}'"]
     filters += ['tpad=stop_mode=clone:stop_duration=1']
     run(cmd+['-vf', ','.join(filters), '-frames:v', str(frames), '-an', '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', str(output)], cwd=target, timeout=600)
     info = probe(output); video = next(x for x in info['streams'] if x['codec_type']=='video')

@@ -5,7 +5,8 @@
   button.textContent = '↓ Download timing / transcript';
   button.title = 'Export the saved word alignment as SRT or TXT';
   button.style.cssText = 'width:100%;margin-top:11px;padding:10px 12px;border:1px solid #b9d3c2;border-radius:10px;background:#edf4ef;color:#174f39;font-weight:650;text-align:center';
-  $('studio-narration').after(button);
+  const anchor = $('studio-narration');
+  if (anchor) anchor.after(button); else document.body.appendChild(button);
 
   const priorDraw = drawStudio;
   drawStudio = function () { priorDraw(); button.disabled = !(project?.words?.length > 0); button.title = button.disabled ? 'Finish WhisperX word alignment first' : 'Export the saved word alignment as SRT or TXT'; };

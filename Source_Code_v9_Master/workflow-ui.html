@@ -4638,11 +4638,11 @@ body {
 
 
 
-        <!-- Reference Video Panel -->
+        <!-- Reference upload remains available through Reference Lab. Legacy controls stay hidden for saved-project compatibility. -->
 
 
 
-        <div class="card-panel">
+        <div class="card-panel" hidden>
 
 
 
@@ -5314,11 +5314,11 @@ body {
 
 
 
-        <!-- 3. FFmpeg + SFX -->
+        <!-- 3. FFmpeg -->
 
 
 
-        <div class="engine-item" data-engine="FFmpeg + SFX">
+        <div class="engine-item" data-engine="FFmpeg">
 
 
 
@@ -5330,7 +5330,7 @@ body {
 
 
 
-            <span class="engine-name">FFmpeg + SFX</span>
+            <span class="engine-name">FFmpeg</span>
 
 
 
@@ -5685,6 +5685,16 @@ body {
             <span class="engine-status" id="status-silerovad">Online</span>
           </div>
         </div>
+
+        <!-- 15. Awesome Prompts -->
+        <div class="engine-item" data-engine="Awesome Prompts" title="Awesome Image & Video Prompts — Hollywood & SOTA Cinematography, Lens & Camera Motion Recipes">
+          <div class="engine-dot" id="dot-awesomeprompts"></div>
+          <div class="engine-info">
+            <span class="engine-name">Awesome Prompts</span>
+            <span class="engine-status" id="status-awesomeprompts">Online</span>
+          </div>
+        </div>
+
 
 
 
@@ -8834,6 +8844,8 @@ body {
 
 
     state.paths[activePathKey] = p;
+    state.files[activePathKey]=[];
+    const draftField={script:'sp-script',voice:'sp-voice',footage:'sp-footage'}[activePathKey];if(draftField&&$(draftField))$(draftField).value='';
 
 
 
@@ -9336,6 +9348,12 @@ body {
           if (dotVad) dotVad.className = 'engine-dot';
           const statVad = $('status-silerovad');
           if (statVad) statVad.textContent = 'Online';
+
+          const dotAp = $('dot-awesomeprompts');
+          if (dotAp) dotAp.className = 'engine-dot';
+          const statAp = $('status-awesomeprompts');
+          if (statAp) statAp.textContent = 'Online';
+
 
 
 
@@ -9963,7 +9981,8 @@ body {
 
 
 
-  dockFrame.addEventListener('load', syncAgentDock);
+  // The saved workflow selector owns project identity; do not overwrite it
+  // with the unrelated legacy HyperFrames project when the dock loads.
 
 
 
@@ -10268,7 +10287,7 @@ body {
 <script>/* RAVIX saved visual skills and requirement-driven engine plan. */
 (() => {
   const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let profiles={},selected=localStorage.getItem('ravix-style-package')||'',active='',inspection=null,sourcePaths=[];
+  let profiles={},selected=localStorage.getItem('ravix-style-package')||'',active='',draftId='',draftName='',inspection=null,sourcePaths=[];
   async function api(action,data={},run_id,extra={}){
     let r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data,run_id,request_id:crypto.randomUUID(),...extra})}).then(r=>r.json());
     while(r.ok&&r.job_id&&['queued','running'].includes(r.status)){await new Promise(r=>setTimeout(r,700));r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'job',job_id:r.job_id})}).then(r=>r.json())}
@@ -10284,14 +10303,15 @@ body {
   const voicePage=document.createElement('section');voicePage.id='voiceTimingPage';voicePage.className='skill-studio';
   voicePage.innerHTML='<h1 class="canvas-title">Voice timing</h1><label>Production project<select id="voiceTimingProject"></select></label>';
   canvas.append(route,voicePage);
+  let voiceStandalone=false;
   function syncVoicePicker(){
-    const source=$('sp-project'), picker=$('voiceTimingProject');
+    const source=$('project-bar-select')||$('sp-project'), picker=$('voiceTimingProject');
     picker.replaceChildren(...Array.from(source.options,o=>o.cloneNode(true)));
-    if(picker.options.length)picker.options[0].text='Standalone audio';
-    picker.value=source.value;
+    if(picker.options.length)picker.options[0].text='Default — standalone audio';
+    picker.value=voiceStandalone?'':source.value;
   }
-  $('voiceTimingProject').onchange=e=>{const source=$('sp-project');source.value=e.target.value;source.dispatchEvent(new Event('change'));};
-  window.addEventListener('ravix-timing-selection',syncVoicePicker);
+  $('voiceTimingProject').onchange=e=>{if(!e.target.value){voiceStandalone=true;window.dispatchEvent(new CustomEvent('ravix-timing-standalone'));return;}voiceStandalone=false;const source=$('project-bar-select');if(source.value!==e.target.value){source.value=e.target.value;source.dispatchEvent(new Event('change'));}else{window.dispatchEvent(new CustomEvent('ravix-timing-selection',{detail:{id:active||draftId,draft:!active}}));if(!active)notifyDraftVoice();else project().catch(err=>message(err.message,true));}};
+  window.addEventListener('ravix-timing-selection',()=>{voiceStandalone=false;syncVoicePicker();});
   const viewStyle=document.createElement('style');viewStyle.textContent='#mainCanvas:not(.show-voice)>#voiceTimingPage,#mainCanvas.show-voice>:not(#voiceTimingPage),#mainCanvas:not(.show-route)>#productionRoutePage,#mainCanvas.show-route>:not(#productionRoutePage){display:none!important} #productionRoutePage{width:100%;min-width:0} #productionRoutePage select{max-width:420px;display:block}';document.head.append(viewStyle);
   let routeRevision=0,previousNav,previousScroll;
   let catalogEpoch=0;
@@ -10337,7 +10357,7 @@ body {
       const current=button===(isVoice?voiceNav:routeNav);button.classList.toggle('active',current);
       if(current)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     }
-    canvas.scrollTop=0;if(isVoice)syncVoicePicker();else refreshRoute();
+    canvas.scrollTop=0;if(isVoice){syncVoicePicker();if(!voiceStandalone&&!active)notifyDraftVoice();}else refreshRoute();
   }
   routeNav.onclick=()=>openTool(false);voiceNav.onclick=()=>openTool(true);
   document.addEventListener('click',e=>{
@@ -10349,34 +10369,50 @@ body {
   window.addEventListener('ravix-timing-selection',()=>{if(canvas.classList.contains('show-route'))refreshRoute();});
   function message(t,error=false){$('sp-message').textContent=t;$('sp-message').className=error?'error':'note'}
   function bind(id,fn){$(id)?.addEventListener('click',async e=>{e.preventDefault();const b=e.currentTarget;b.disabled=true;try{await fn()}catch(err){message(err.message,true)}finally{b.disabled=false}})}
-  function detail(){const p=profiles[selected];$('sp-detail').innerHTML=p?`<b>${esc(p.name)}</b><br><span class="badge">${p.package_root?'Imported package':'Saved preset'}</span> ${p.file_count?esc(p.file_count)+' files':''}<br><small>${esc(p.skill_path||'Preset creative rules')}</small><details><summary>View saved profile rules</summary>${['visual','motion','text','sound','avoid'].map(k=>`<p><b>${k}</b>: ${esc(p[k])}</p>`).join('')}</details>`:'Choose a saved style';localStorage.setItem('ravix-style-package',selected)}
-  async function library(){const c=await api('styles');profiles=c.profiles;$('sp-style').innerHTML='<option value="">Choose a style…</option>'+Object.entries(profiles).map(([k,p])=>`<option value="${esc(k)}">${esc(p.name)}${p.package_root?' · package':''}</option>`).join('');$('sp-style').value=selected;detail()}
+  function detail(){const p=profiles[selected];$('sp-detail').innerHTML=p?`<b>${esc(p.name)}</b><br><span class="badge">${p.package_root?'Imported package':'Saved preset'}</span> ${p.file_count?esc(p.file_count)+' files':''}<br><small>${esc(p.skill_path||'Preset creative rules')}</small><details><summary>View saved profile rules</summary>${['visual','motion','text','sound','avoid'].map(k=>`<p><b>${k}</b>: ${esc(p[k])}</p>`).join('')}</details>`:'Default: follow your instructions and references.';localStorage.setItem('ravix-style-package',selected)}
+  async function library(){const c=await api('styles');profiles=c.profiles;$('sp-style').innerHTML='<option value="">Default — follow my instructions</option>'+Object.entries(profiles).map(([k,p])=>`<option value="${esc(k)}">${esc(p.name)}${p.package_root?' · package':''}</option>`).join('');$('sp-style').value=selected;detail()}
   async function inspect(paths){sourcePaths=paths;inspection=await api('inspect_style',{paths});$('sp-inspection').innerHTML=`<b>${esc(inspection.name)}</b><p>${inspection.file_count} files · ${(inspection.bytes/1048576).toFixed(1)} MB</p><label>Skill entrypoint<select id="sp-entry">${inspection.entrypoints.map(p=>`<option>${esc(p)}</option>`).join('')}</select></label><div class="note">${esc(inspection.warnings.join('\n')||'SKILL.md detected. File inventory and integrity hashes recorded.')}</div><details><summary>Show all files</summary><pre style="white-space:pre-wrap;max-height:180px;overflow:auto">${esc(inspection.files.map(p=>p.path).join('\n'))}</pre></details><small>${esc(inspection.execution)}</small>`;$('sp-dialog').showModal()}
   async function browse(kind){const r=await api('browse',{});return r.paths||[]}
   // Native pickers use the existing top-level kind contract.
   async function pick(kind){const r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'browse',kind})}).then(r=>r.json());if(!r.ok)throw Error(r.error);return r.paths||[]}
-  let saved=[];
+  let saved=[], draftCharacterRefs=[];
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||e.source!==$('ravix-agent-dock')?.contentWindow||e.data?.type!=='ravix-project-chosen')return;
-    const normalize=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
-    const {id,name}=e.data;
-    const matches=saved.filter(p=>p.id===id||[p.name,p.name+' - '+(p.project?.style_profile?.name||'')].some(x=>normalize(x)===normalize(name)));
-    const select=$('sp-project');select.value=matches.length===1?matches[0].id:'';select.dispatchEvent(new Event('change'));
+    if(e.origin!==location.origin||e.source!==$('ravix-agent-dock')?.contentWindow)return;
+    if(e.data?.type==='ravix-prepare-project'){
+      const requestId=e.data.requestId,expected=String(e.data.id||'');
+      (async()=>{if(expected!==(active||draftId))throw Error('Project changed; review your message before sending.');
+        if(!active){const inputs=window.ravixCreatorInputs;const hasScript=!!$('sp-script').value.trim()||!!inputs?.paths?.script||!!inputs?.files?.script?.length,hasVoice=!!$('sp-voice').value.trim()||!!inputs?.paths?.voice||!!inputs?.files?.voice?.length;
+          if(hasScript&&hasVoice)await saveCurrent(draftName||'New Project');
+          else if(hasScript||hasVoice)throw Error('Attach both script and voice-over before sending this production draft; they cannot be silently omitted.');
+        }
+        const p=active?await api('status',{},active):null;let job='';
+        if(p?.stage==='alignment'&&p.inputs?.audio){const key='ravix-alignment-job-'+active;job=localStorage.getItem(key)||'';if(!job){const result=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'advance',run_id:active,request_id:crypto.randomUUID()})}).then(r=>r.json());if(!result.ok||!result.job_id)throw Error(result.error||'Could not start voice alignment');job=result.job_id;localStorage.setItem(key,job);}}
+        return {id:active||draftId,job,hasMaterials:!!p?.inputs?.audio,outputFolder:p?.project?.output_folder||(!active&&draftId?localStorage.getItem(outputKey(draftId))||'':'')};
+      })().then(result=>e.source.postMessage({type:'ravix-prepare-result',requestId,ok:true,...result},location.origin)).catch(error=>e.source.postMessage({type:'ravix-prepare-result',requestId,ok:false,error:error.message},location.origin));return;
+    }
+    if(e.data?.type==='ravix-workflow-ready'){syncProjectBar();return;}
+    if(e.data?.type!=='ravix-project-chosen')return;
+    const id=String(e.data.id||'');
+    if(id===active||(!active&&id===draftId))return;
+    if(!saved.some(p=>p.id===id)){syncProjectBar();return;}
+    const select=$('sp-project');select.value=id;select.dispatchEvent(new Event('change'));
   });
-  async function projects(){saved=await api('list');$('sp-project').innerHTML='<option value="">Choose project…</option>'+saved.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(!active){const c=await api('current');if(c?.kind==='draft'){await newDraft(c.name||'New Project');return}active=localStorage.getItem('ravix-production-selection')??c?.run_id??''}if(!saved.some(p=>p.id===active))active='';$('sp-project').value=active;syncProjectBar();await project()}
+  async function projects(){saved=await api('list');$('sp-project').innerHTML='<option value="">Choose project…</option>'+saved.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(!active){if(draftId){syncProjectBar();return}const c=await api('current');if(c?.kind==='draft'){await newDraft(c.name||'New Project',c.draft_id,c.inputs);return}active=c?.run_id||localStorage.getItem('ravix-production-selection')||''}if(!saved.some(p=>p.id===active))active='';$('sp-project').value=active;syncProjectBar();await project()}
   let projectEpoch=0;
-  async function project(){const epoch=++projectEpoch;syncProjectBar();window.dispatchEvent(new CustomEvent('ravix-timing-selection',{detail:{id:active}}));if(!active){$('sp-project-info').textContent='New draft: choose your own inputs and save it as a project.';return}const p=await api('status',{},active);if(epoch!==projectEpoch)return;window.dispatchEvent(new CustomEvent('ravix-timing-project',{detail:p}));const materials=p.materials||[];
+  function notifyDraftVoice(){if(active||!draftId||voiceStandalone)return;const state=window.ravixCreatorInputs;window.dispatchEvent(new CustomEvent('ravix-timing-draft-voice',{detail:{id:draftId,path:$('sp-voice').value.trim()||state?.paths?.voice||'',file:state?.files?.voice?.[0]||null}}));}
+  async function project(){const epoch=++projectEpoch;syncProjectBar();window.dispatchEvent(new CustomEvent('ravix-timing-selection',{detail:{id:active||draftId,draft:!active}}));if(!active){refreshOutput();$('sp-project-info').textContent='New draft: choose your own inputs and save it as a project.';notifyDraftVoice();return}const p=await api('status',{},active);if(epoch!==projectEpoch)return;refreshOutput(p);window.dispatchEvent(new CustomEvent('ravix-timing-project',{detail:p}));const materials=p.materials||[];
+    updateCharacterCard(materials.filter(m=>m.role==='character_reference'));
     $('studio-title').textContent=p.name;
     const badge=document.querySelector('.draft-badge');if(badge)badge.textContent='Saved project · '+p.stage;
     for(const [key,role] of [['script','script'],['voice','voiceover']]){
       const card=$('inputCard-'+key),items=materials.filter(m=>m.role===role);
-      if(card){card.classList.toggle('has-file',!!items.length);card.querySelectorAll('.input-clear-btn,.input-card-actions').forEach(e=>e.hidden=true);card.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();message(items.map(m=>m.path).join(' · ')||'No saved attachment');};let info=card.querySelector('.saved-material-info');if(!info){info=document.createElement('small');info.className='saved-material-info';info.style.cssText='display:block;overflow-wrap:anywhere;padding:8px;color:#18563e';card.append(info)}info.textContent=items.length?'Saved: '+items.map(m=>(m.original_path||m.path).split(/[\\/]/).pop()).join(', '):'Not attached';}
+      if(card){card.classList.toggle('has-file',!!items.length);card.querySelectorAll('.input-clear-btn,.input-card-actions').forEach(e=>e.hidden=true);card.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();message(items.map(m=>m.path).join(' · ')||'No saved attachment');};let info=card.querySelector('.saved-material-info');if(!info){info=document.createElement('small');info.className='saved-material-info';info.style.cssText='display:block;overflow-wrap:anywhere;padding:8px;color:#18563e';card.append(info)}info.textContent=items.length?'Saved: '+items.map(m=>(m.original_path||m.path).split(/[\\/]/).pop()).join(', '):'Not attached';info.title=items.length?items.map(m=>(m.original_path||m.path).split(/[\\/]/).pop()).join(', '):'Not attached';}
       if($('badge-'+key))$('badge-'+key).textContent=items.length?'✓':'+';
     }
     if($('badge-breakdown')){$('badge-breakdown').textContent=String(p.scenes?.length||0);$('badge-breakdown').title='Saved aligned scene count';}
     const breakdown=$('inputCard-breakdown')?.querySelector('.input-card-label');if(breakdown)breakdown.textContent='Scene Breakdown ('+(p.scenes?.length||0)+' saved)';
-    $('sp-project-info').innerHTML=`<b>${esc(p.name)}</b> · ${esc(p.stage)}<br>Applied: <b>${esc(p.project?.style_profile?.name||'No saved style')}</b><br>${materials.map(m=>`${esc(m.role)}: ${esc(m.path.split(/[\\/]/).pop())}`).join('<br>')}<br><small>${esc(p.project?.output_folder)}</small>`;if(p.project?.style_id){selected=p.project.style_id;$('sp-style').value=selected;detail()}await api('sync_draft',{kind:'saved_project',run_id:active,name:p.name,revision:p.revision,source:'Video Creator',synced_utc:new Date().toISOString()});}
-  $('sp-style').onchange=async()=>{selected=$('sp-style').value;detail();if(active&&selected){try{await api('apply_style',{style_id:selected},active);await project();message('Skill applied to this project.')}catch(e){message(e.message,true)}}};$('sp-project').onchange=async()=>{active=$('sp-project').value;localStorage.setItem('ravix-production-selection',active);try{await project()}catch(e){message(e.message,true)}};
+    $('sp-project-info').innerHTML=`<b>${esc(p.name)}</b> · ${esc(p.stage)}<br>Applied: <b>${esc(p.project?.style_profile?.name||'No saved style')}</b><br>${materials.map(m=>`${esc(m.role)}: ${esc(m.path.split(/[\\/]/).pop())}`).join('<br>')}<br><small>${esc(p.project?.output_folder)}</small>`;selected=p.project?.style_id||'';$('sp-style').value=selected;detail();await api('sync_draft',{kind:'saved_project',run_id:active,name:p.name,revision:p.revision,source:'Video Creator',synced_utc:new Date().toISOString()});}
+  $('sp-style').onchange=async()=>{selected=$('sp-style').value;detail();if(active){try{await api('apply_style',{style_id:selected},active);await project();message(selected?'Skill applied to this project.':'Default style selected; follow your instructions.')}catch(e){await project();message(e.message,true)}}};$('sp-project').onchange=async()=>{draftCharacterRefs=[];updateCharacterCard([]);active=$('sp-project').value;localStorage.setItem('ravix-production-selection',active);try{await project()}catch(e){message(e.message,true)}};
   bind('sp-folder',async()=>{const p=await pick('folder');if(p.length)await inspect(p)});bind('sp-files',async()=>{const p=await pick('files');if(p.length)await inspect(p)});bind('sp-inspect',()=>inspect([$('sp-path').value.trim()]));bind('sp-cancel',()=>$('sp-dialog').close());bind('sp-library',library);bind('sp-refresh',projects);
   bind('sp-import',async()=>{const r=await api('import_style',{paths:sourcePaths,entrypoint:$('sp-entry').value,fingerprint:inspection.fingerprint});selected=r.id;$('sp-dialog').close();await library();message('Imported '+r.profile.file_count+' files. Apply this skill to the selected project.')});
   bind('sp-apply',async()=>{if(!active||!selected)throw Error('Choose a saved project and skill');await api('apply_style',{style_id:selected},active);await project();message('Skill validated and saved on this project.')});
@@ -10400,7 +10436,7 @@ body {
     assets:{title:'My Assets → Final Video',required:['script','voice','footage'],summary:'Use your footage or images with script and narration; motion graphics and sound are optional.',backend:'named_clips'},
     footage:{title:'Long Footage → Edited Video',required:['footage'],summary:'Start with long footage; script, narration, graphics and sound are optional.',backend:'footage_edit'},
     reference:{title:'Reference Lab',required:[],summary:'Upload one image or video. No script or voice-over required.',backend:null},
-    custom:{title:'Custom AI Director',required:[],summary:'Describe your creative direction. Every input, reference and style is optional.',backend:null}
+    custom:{title:'Custom AI Director',required:[],summary:'Describe your creative direction. Every input and style is optional.',backend:null}
   };
   const inputTitles={script:'Script',voice:'Voice-over',footage:'Footage / Images',graphics:'Motion Graphics',audio:'SFX / Music'};
   let selectedMode='script';
@@ -10409,16 +10445,33 @@ body {
   projectBar.innerHTML='<div><strong>Project</strong><small id="project-bar-status">New draft</small></div><select id="project-bar-select" aria-label="Current project"></select><button type="button" id="project-bar-new">＋ New Project</button><button type="button" id="project-bar-delete">Delete project</button>';
   const projectBarStyle=document.createElement('style');projectBarStyle.textContent='.ravix-project-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #d6e5db;border-radius:14px;padding:13px 16px;margin:0 0 20px}.ravix-project-bar strong,.ravix-project-bar small{display:block}.ravix-project-bar small{color:#617b6b}.ravix-project-bar select{min-width:180px;flex:1;padding:10px;border:1px solid #c9d9d1;border-radius:8px;background:white}.ravix-project-bar button{border:1px solid #bed4c6;border-radius:8px;background:#fff;color:#18563e;padding:10px;cursor:pointer}.ravix-project-bar button:first-of-type{background:#18563e;color:white}';document.head.append(projectBarStyle);
   document.querySelector('.canvas-header')?.insertAdjacentElement('afterend',projectBar);
-  function syncProjectBar(){const source=$('sp-project'),dest=$('project-bar-select');if(!source||!dest)return;dest.replaceChildren(...Array.from(source.options,o=>o.cloneNode(true)));dest.value=active;$('project-bar-status').textContent=active?'Saved project':'Unsaved draft';}
+  const outputBar=document.createElement('div');outputBar.className='ravix-output-bar';outputBar.innerHTML='<label for="project-output-path"><strong>Project output folder</strong></label><input id="project-output-path" placeholder="Default project deliverables folder" aria-label="Project output folder"><button type="button" id="project-output-browse">Browse</button><button type="button" id="project-output-save">Save</button><small id="project-output-note">Reviewed exports and their supporting files are saved here. Working data stays in RAVIX.</small>';projectBar.insertAdjacentElement('afterend',outputBar);
+  const outputStyle=document.createElement('style');outputStyle.textContent='.ravix-output-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 20px;padding:10px 14px;background:#fff;border:1px solid #d6e5db;border-radius:12px}.ravix-output-bar label{color:#234b37}.ravix-output-bar input{flex:1;min-width:160px;border:1px solid #c9d9d1;border-radius:8px;padding:9px}.ravix-output-bar button{border:1px solid #bed4c6;background:white;color:#18563e;border-radius:8px;padding:9px;cursor:pointer}.ravix-output-bar small{width:100%;color:#617b6b}';document.head.append(outputStyle);
+  const outputKey=id=>'ravix-project-output-'+id;
+  function refreshOutput(p){const input=$('project-output-path');if(input)input.value=p?.project?.output_folder||(!active&&draftId?localStorage.getItem(outputKey(draftId))||'':'');}
+  async function saveOutput(){const id=active||draftId,path=$('project-output-path').value.trim();if(!id)throw Error('Choose a project first.');if(!path||!/^(?:[a-zA-Z]:[\\/]|\\\\)/.test(path))throw Error('Choose an absolute output folder path.');if(active){await api('configure',{output_folder:path},id);if(id!==active)return;await project();}else{localStorage.setItem(outputKey(id),path);}message('Project output folder saved.');}
+  $('project-output-browse').onclick=async()=>{try{const id=active||draftId,paths=await pick('folder');if(paths.length&&id===(active||draftId)){$('project-output-path').value=paths[0];await saveOutput();}}catch(e){message(e.message,true);alert(e.message)}};
+  $('project-output-save').onclick=()=>saveOutput().catch(e=>{message(e.message,true);alert(e.message)});
+  function syncProjectBar(){const source=$('sp-project'),dest=$('project-bar-select');if(!source||!dest)return;const list=saved.map(p=>({id:p.id,name:p.name}));if(!active&&draftId)list.unshift({id:draftId,name:draftName,draft:true});dest.replaceChildren(new Option('Choose project…',''),...list.map(p=>new Option(p.name,p.id)));dest.value=active||draftId;$('project-bar-status').textContent=active?'Saved project':'Unsaved draft';$('ravix-agent-dock')?.contentWindow?.postMessage({type:'ravix-workflow-projects',projects:list,id:active||draftId},location.origin);}
   $('project-bar-select').onchange=e=>{const source=$('sp-project');source.value=e.target.value;source.dispatchEvent(new Event('change'));};
-  async function newDraft(name){
-    active='';selected='';$('sp-style').value='';detail();++projectEpoch;localStorage.setItem('ravix-production-selection','');$('sp-project').value='';
+  let draftPersistSerial=0;
+  async function persistDraftInputs(){
+    if(active||!draftId)return;const id=draftId,serial=++draftPersistSerial,inputs={};
+    for(const key of ['script','voice']){const field=$(key==='script'?'sp-script':'sp-voice').value.trim(),state=window.ravixCreatorInputs;let path=field||state?.paths?.[key]||'';const file=state?.files?.[key]?.[0];if(!path&&file)path=await uploadSelected(file);if(path)inputs[key]=path;}
+    if(id!==draftId||active||serial!==draftPersistSerial)return;
+    await api('sync_draft',{kind:'draft',draft_id:id,name:draftName,mode:selectedMode,source:'Video Creator',inputs});
+    if(id===draftId&&!active){for(const key of ['script','voice'])if(inputs[key]&&!$(key==='script'?'sp-script':'sp-voice').value)$(key==='script'?'sp-script':'sp-voice').value=inputs[key];notifyDraftVoice();}
+  }
+  async function newDraft(name,id,restoredInputs){
+    draftId=/^[a-f0-9]{32}$/i.test(id||'')?id:crypto.randomUUID().replaceAll('-','');draftName=name;
+    draftCharacterRefs=[]; updateCharacterCard([]); active='';selected='';$('sp-style').value='';detail();++projectEpoch;localStorage.setItem('ravix-production-selection','');$('sp-project').value='';
     $('newSequenceBtn').click();
     for(const key of ['script','voice','footage','graphics','audio']){const card=$('inputCard-'+key);if(!card)continue;card.onclick=null;card.querySelectorAll('.saved-material-info').forEach(n=>n.remove());card.querySelectorAll('.input-clear-btn,.input-card-actions').forEach(n=>n.hidden=false);const f=$('file-'+key);if(f)f.value='';}
     const breakdown=$('inputCard-breakdown')?.querySelector('.input-card-label');if(breakdown)breakdown.textContent='Scene Breakdown';if($('badge-breakdown'))$('badge-breakdown').textContent='+';
     $('studio-title').textContent=name;const badge=document.querySelector('.draft-badge');if(badge)badge.textContent='New draft · not saved';
-    $('sp-name').value=name;$('sp-script').value='';$('sp-voice').value='';$('sp-footage').value='';$('sp-brief').value='';syncProjectBar();
-    await api('sync_draft',{kind:'draft',name,mode:selectedMode,source:'Video Creator'});await project();
+    $('sp-name').value=name;$('sp-script').value=restoredInputs?.script||'';$('sp-voice').value=restoredInputs?.voice||'';$('sp-footage').value='';$('sp-brief').value='';
+    for(const [key,path] of Object.entries(restoredInputs||{})){if(!['script','voice'].includes(key)||!path)continue;const card=$('inputCard-'+key);card.classList.add('has-file');$('badge-'+key).textContent='✓';let info=card.querySelector('.saved-material-info');if(!info){info=document.createElement('small');info.className='saved-material-info';card.append(info)}info.textContent=path.split(/[\\/]/).pop();}
+    await api('sync_draft',{kind:'draft',draft_id:draftId,name,mode:selectedMode,source:'Video Creator',inputs:restoredInputs||{}});syncProjectBar();await project();
   }
   async function uploadSelected(file){const id=crypto.randomUUID().replaceAll('-','');const response=await fetch('/agent-chat/upload?'+new URLSearchParams({project_id:id,name:file.name}),{method:'POST',headers:{'X-Ravix-Chat':'1'},body:file});const data=await response.json();if(!response.ok||!data.ok||!data.path)throw Error(data.error||'Could not upload '+file.name);return data.path;}
   async function inputPaths(key){const state=window.ravixCreatorInputs, files=state?.files?.[key]||[];if(files.length){const result=[];for(const file of files)result.push(await uploadSelected(file));return result;}const typed=state?.paths?.[key]||'';return typed?[typed]:[];}
@@ -10430,28 +10483,61 @@ body {
     for(const path of (footage.length?footage:await inputPaths('footage')))add(/\.(png|jpe?g|webp)$/i.test(path)?'image':'clip',path);
     for(const path of await inputPaths('graphics'))add('project_source',path);
     for(const path of await inputPaths('audio'))add('sfx',path);
+    if(['assets','footage'].includes(selectedMode))materials.push(...draftCharacterRefs);
     if(state?.referenceFile)add('style_reference',await uploadSelected(state.referenceFile));else if(state?.paths?.reference)add('style_reference',state.paths.reference);
     if(!materials.some(x=>x.role==='voiceover'))throw Error('Choose a voice-over in Inputs first.');
     if(selectedMode==='reference'||selectedMode==='custom')throw Error('This mode uses its own project workflow. Switch to a production mode to save these inputs.');
     if(['script','assets'].includes(selectedMode)&&!materials.some(x=>x.role==='script'))throw Error('Choose a script in Inputs first.');
     if(['assets','footage'].includes(selectedMode)&&!materials.some(x=>x.role==='clip'))throw Error('Choose a video clip in Inputs first.');
-    const settings={storage:'copy',style_review:'automatic'};if(selected)settings.style_id=selected;
-    const result=await api('create',{materials,project:settings},undefined,{mode:modeSpecs[selectedMode].backend,name});active=result.id;localStorage.setItem('ravix-production-selection',active);await projects();message('Project saved: '+name);
+    const settings={storage:'copy',style_review:'automatic'};const output=draftId&&localStorage.getItem(outputKey(draftId));if(output)settings.output_folder=output;if(selected)settings.style_id=selected;
+    const result=await api('create',{materials,project:settings},undefined,{mode:modeSpecs[selectedMode].backend,name,...(draftId?{draft_id:draftId}:{})});active=result.id;draftId='';draftName='';localStorage.setItem('ravix-production-selection',active);await projects();message('Project saved: '+name);
   }
-  $('project-bar-new').onclick=async()=>{const name=prompt('Project name','Ravan 1');if(!name||!name.trim())return;const button=$('project-bar-new');button.disabled=true;try{await saveCurrent(name.trim())}catch(e){message(e.message,true);alert(e.message)}finally{button.disabled=false}};
+  $('project-bar-new').onclick=async()=>{const name=prompt('Project name','');if(!name||!name.trim())return;const button=$('project-bar-new');button.disabled=true;try{await newDraft(name.trim());message('New project prepared. Attach your script and voice-over, then save to start production.')}catch(e){message(e.message,true);alert(e.message)}finally{button.disabled=false}};
   $('project-bar-delete').onclick=async()=>{if(!active){alert('Select a saved project first.');return}const name=$('sp-project').selectedOptions[0]?.textContent||'project';if(!confirm('Delete project “'+name+'” from RAVIX? Original media and exported files will remain.'))return;try{await api('delete_project',{},active);await newDraft('New Project');await projects();message('Project removed from RAVIX.');}catch(e){message(e.message,true);alert(e.message)}};
   for(const [key,field] of [['script','sp-script'],['voice','sp-voice'],['footage','sp-footage']]){
-    const card=$('inputCard-'+key);card?.addEventListener('click',async e=>{if(active||e.target.closest('.input-clear-btn,.input-remove-text'))return;e.preventDefault();e.stopImmediatePropagation();try{const paths=await pick('files');if(!paths.length)return;$(field).value=key==='footage'?paths.join('\n'):paths[0];let info=card.querySelector('.saved-material-info');if(!info){info=document.createElement('small');info.className='saved-material-info';info.style.cssText='display:block;overflow-wrap:anywhere;padding:8px;color:#18563e';card.append(info)}info.textContent=paths.map(x=>x.split(/[\\/]/).pop()).join(', ');card.classList.add('has-file');$('badge-'+key).textContent=paths.length>1?String(paths.length):'✓';}catch(err){message(err.message,true)}},true);
+    const card=$('inputCard-'+key);card?.addEventListener('click',async e=>{if(active||e.target.closest('.input-clear-btn,.input-remove-text,.input-path-link'))return;e.preventDefault();e.stopImmediatePropagation();try{const paths=await pick('files');if(!paths.length)return;$(field).value=key==='footage'?paths.join('\n'):paths[0];let info=card.querySelector('.saved-material-info');if(!info){info=document.createElement('small');info.className='saved-material-info';info.style.cssText='display:block;overflow-wrap:anywhere;padding:8px;color:#18563e';card.append(info)}info.textContent=paths.map(x=>x.split(/[\\/]/).pop()).join(', ');card.classList.add('has-file');$('badge-'+key).textContent=paths.length>1?String(paths.length):'✓';if(key==='voice')notifyDraftVoice();await persistDraftInputs();}catch(err){message(err.message,true)}},true);
   }
 
 
   for(const [key,field] of [['script','sp-script'],['voice','sp-voice'],['footage','sp-footage']])document.querySelectorAll('[data-key="'+key+'"].input-clear-btn,[data-key="'+key+'"].input-remove-text').forEach(el=>el.addEventListener('click',()=>{$(field).value='';$('inputCard-'+key)?.querySelector('.saved-material-info')?.remove();}));
+  // Let the existing attachment handlers finish before sharing the draft voice.
+  for(const eventName of ['click','change','drop'])document.addEventListener(eventName,e=>{if(e.target.closest?.('#inputCard-voice,#inputCard-script,#file-voice,#file-script,#confirmPathBtn,#clearPathModalBtn'))setTimeout(()=>{notifyDraftVoice();persistDraftInputs().catch(err=>message('Could not save draft inputs: '+err.message,true));},0);},true);
+  const characterCard=document.createElement('div');
+  characterCard.id='inputCard-character';characterCard.className='input-card';characterCard.hidden=true;
+  characterCard.innerHTML='<div class="input-card-icon" aria-hidden="true">♙</div><div class="input-card-label">Character Reference <span style="color:#617b6b;font-size:10px">Optional</span></div><button type="button" id="character-add" class="btn-outline">＋ Add images</button><div class="input-card-actions"><button type="button" id="character-path">🔗 Path</button> <button type="button" id="character-remove" hidden>✕ Remove</button></div><small id="character-info">Drop images or a folder</small>';
+  $('inputCard-script').parentElement.append(characterCard);
+  function updateCharacterCard(items){const info=$('character-info');if(!info)return;info.textContent=items.length?items.length+' reference image'+(items.length===1?'':'s')+' attached':'Drop images or a folder';info.title=items.map(m=>(m.original_path||m.path).split(/[\\/]/).pop()).join('\n');characterCard.classList.toggle('has-file',!!items.length);$('character-remove').hidden=!items.length;}
+  const charImage=/\.(png|jpe?g|webp|bmp|gif|tiff?|avif|heic|heif)$/i;
+  async function addCharacters(records){if(!records.length)throw Error('No supported images found.');if(active){await api('attach',{materials:records},active);await project();}else{draftCharacterRefs.push(...records);updateCharacterCard(draftCharacterRefs);}message('Character reference attached.');}
+  async function readDroppedFiles(transfer){
+    const items=Array.from(transfer.items||[]),entries=items.map(i=>i.webkitGetAsEntry?.()).filter(Boolean);
+    if(!entries.length)return Array.from(transfer.files||[]);
+    async function walk(entry){if(entry.isFile)return [await new Promise((resolve,reject)=>entry.file(resolve,reject))];if(!entry.isDirectory)return [];const reader=entry.createReader(),all=[];for(;;){const batch=await new Promise((resolve,reject)=>reader.readEntries(resolve,reject));if(!batch.length)break;for(const child of batch)all.push(...await walk(child));}return all;}
+    const files=[];for(const entry of entries)files.push(...await walk(entry));return files;
+  }
+  function reportCharacterError(err){message(err.message,true);alert(err.message)}
+  $('character-add').onclick=async e=>{e.stopPropagation();try{const paths=await pick('files');if(paths.length){if(paths.some(p=>!charImage.test(p)))throw Error('Choose supported image files.');await addCharacters(paths.map(path=>({role:'character_reference',path})));}}catch(err){reportCharacterError(err)}};
+  $('character-path').onclick=async e=>{e.stopPropagation();const path=prompt('Image or folder path:');if(!path?.trim())return;try{await addCharacters([{role:'character_reference',path:path.trim(),recursive:true}]);}catch(err){reportCharacterError(err)}};
+  $('character-remove').onclick=async e=>{e.stopPropagation();try{if(active){await api('detach_character_references',{},active);await project();}else{draftCharacterRefs=[];updateCharacterCard([]);}message('Character references removed from project; original files are preserved.');}catch(err){reportCharacterError(err)}};
+  characterCard.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();characterCard.classList.add('drag-over')});
+  characterCard.addEventListener('dragleave',()=>characterCard.classList.remove('drag-over'));
+  characterCard.addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();characterCard.classList.remove('drag-over');try{const files=(await readDroppedFiles(e.dataTransfer)).filter(f=>charImage.test(f.name));if(!files.length)throw Error('No supported images found in the drop.');const records=[];for(const file of files)records.push({role:'character_reference',path:await uploadSelected(file)});await addCharacters(records);}catch(err){reportCharacterError(err)}});
+  for(const key of ['script','voice','footage','graphics','audio']){const card=$('inputCard-'+key);card.addEventListener('drop',async e=>{e.preventDefault();e.stopImmediatePropagation();card.classList.remove('drag-over');try{if(active)throw Error('For saved projects, create a new project revision before changing these inputs.');const files=await readDroppedFiles(e.dataTransfer);const formats={script:/\.(txt|md|docx|json|csv|srt)$/i,voice:/\.(wav|mp3|m4a|aac|ogg|flac|wma|opus|aiff?)$/i,footage:/\.(mp4|mov|mkv|webm|avi|mxf|m4v|png|jpe?g|webp|bmp)$/i,graphics:/./,audio:/\.(wav|mp3|m4a|aac|ogg|flac|wma|opus|aiff?)$/i};const chosen=files.filter(f=>formats[key].test(f.name));if(!chosen.length)throw Error('No compatible files found in the drop.');if(key==='script'&&chosen.length!==1)throw Error('Script needs exactly one compatible file.');window.ravixCreatorInputs.files[key]=chosen;window.ravixCreatorInputs.paths[key]='';const field={script:'sp-script',voice:'sp-voice',footage:'sp-footage'}[key];if(field)$(field).value='';card.classList.add('has-file');$('badge-'+key).textContent=chosen.length>1?String(chosen.length):'✓';let info=card.querySelector('.saved-material-info');if(!info){info=document.createElement('small');info.className='saved-material-info';card.append(info)}info.textContent=chosen.map(f=>f.name).join(', ');info.title=info.textContent;message(chosen.length+' file(s) selected for '+key+'.');if(key==='voice')notifyDraftVoice();if(key==='voice'||key==='script')await persistDraftInputs();}catch(err){reportCharacterError(err)}},true);}
+  const customWorkspace=document.createElement('section');customWorkspace.id='custom-director-workspace';customWorkspace.hidden=true;
+  customWorkspace.innerHTML=`<div class="custom-intro"><span class="custom-kicker">YOUR CREATIVE SPACE</span><h2>Start with an idea.</h2><p>Write any brief for video, thumbnails, images, scripts or another creative task. Add only what you need.</p></div><label class="custom-label" for="custom-brief">Your instructions</label><textarea id="custom-brief" placeholder="Describe what you want to create, edit or explore…"></textarea><div class="custom-toolbar"><div class="custom-attachments"><button type="button" data-custom-attach="btn-files">＋ Files</button><button type="button" data-custom-attach="btn-folder">＋ Folder</button><button type="button" data-custom-attach="btn-path">＋ Path</button></div><button type="button" id="custom-prepare">Continue in agent chat →</button></div><p class="custom-help">Attach images, video, audio, scripts or folders. Attachments appear in the agent chat. Select a chat project there if needed.</p><div id="custom-status" role="status"></div>`;
+  document.querySelector('.workspace-grid').insertAdjacentElement('beforebegin',customWorkspace);
+  function dockDocument(){const dock=$('ravix-agent-dock');try{const doc=dock?.contentDocument;if(!doc?.getElementById('prompt'))throw Error();return doc;}catch{throw Error('Agent chat is not ready. Open the agent dock and try again.');}}
+  customWorkspace.querySelectorAll('[data-custom-attach]').forEach(button=>button.addEventListener('click',()=>{try{const target=dockDocument().getElementById(button.dataset.customAttach);if(!target)throw Error('Attachment control is unavailable.');target.click();$('custom-status').textContent='Add or remove attachments in the agent chat.';}catch(err){$('custom-status').textContent=err.message;}}));
+  $('custom-prepare').onclick=()=>{try{const text=$('custom-brief').value.trim();if(!text)throw Error('Write your instructions first.');const dock=$('ravix-agent-dock'),input=dockDocument().getElementById('prompt');if(input.value.trim()&&input.value.trim()!==text)throw Error('The agent composer already contains a draft. Send or clear it before transferring this brief.');dock.contentWindow.postMessage({type:'ravix-user-prompt',text,autoSend:false},location.origin);$('custom-status').textContent='Brief placed in agent chat. Review your attachments and press Send there.';}catch(err){$('custom-status').textContent=err.message;}};
+  for(const name of ['dragover','drop'])customWorkspace.addEventListener(name,e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();if(name!=='drop')return;try{const win=$('ravix-agent-dock')?.contentWindow;if(!win?.ravixAttachDropped)throw Error('Agent chat is not ready.');const items=Array.from(e.dataTransfer.items||[]).filter(x=>x.kind==='file').map(x=>x.webkitGetAsEntry?.()||x.getAsFile()).filter(Boolean);void win.ravixAttachDropped(items.length?items:Array.from(e.dataTransfer.files));$('custom-status').textContent='Adding attachments to agent chat…';}catch(err){$('custom-status').textContent=err.message;}});
   const modeHint=document.createElement('div');modeHint.setAttribute('role','status');modeHint.style.cssText='margin:12px 0 18px;padding:14px 18px;border:1px solid #c4dfcf;background:#eff8f2;border-radius:12px;color:#194e36;line-height:1.5';
   document.querySelector('.mode-card')?.parentElement?.insertAdjacentElement('afterend',modeHint);
   function renderMode(){
+    const custom=selectedMode==='custom';customWorkspace.hidden=!custom;document.body.classList.toggle('custom-director-mode',custom);modeHint.hidden=custom;
+    characterCard.hidden=!['assets','footage'].includes(selectedMode);
     const spec=modeSpecs[selectedMode];modeHint.replaceChildren();const heading=document.createElement('strong');heading.textContent=spec.title;const desc=document.createElement('div');desc.textContent=spec.summary;modeHint.append(heading,desc);
-    const grid=$('inputCard-script')?.parentElement;const order={script:['script','voice','footage','graphics','audio','breakdown'],assets:['footage','script','voice','graphics','audio','breakdown'],footage:['footage','script','voice','audio','graphics','breakdown'],reference:[],custom:['footage','script','voice','graphics','audio','breakdown']}[selectedMode];
-    if(grid)for(const key of order){const card=$('inputCard-'+key);if(card)grid.appendChild(card);}
+    const grid=$('inputCard-script')?.parentElement;const order={script:['script','voice','footage','graphics','audio','breakdown'],assets:['footage','character','script','voice','graphics','audio','breakdown'],footage:['footage','character','script','voice','audio','graphics','breakdown'],reference:[],custom:['footage','script','voice','graphics','audio','breakdown']}[selectedMode];
+    if(grid){for(const key of order){const card=$('inputCard-'+key);if(card)grid.appendChild(card);}if(!order.includes('character'))grid.appendChild(characterCard);}
     for(const [key,title] of Object.entries(inputTitles)){const card=$('inputCard-'+key),label=card?.querySelector('.input-card-label');if(!label)continue;label.textContent=title+' ';const tag=document.createElement('span');tag.textContent=spec.required.includes(key)?'Required':'Optional';tag.style.cssText=spec.required.includes(key)?'color:#b42f32;font-size:10px;font-weight:700':'color:#617b6b;font-size:10px;font-weight:500';label.append(tag);card.setAttribute('aria-label',title+' — '+tag.textContent);}
     const sub=$('inputCard-script')?.closest('.card-panel')?.querySelector('.panel-sub');if(sub)sub.textContent=spec.summary;
     const b=$('createFinalVideoBtn');if(b)b.setAttribute('aria-label','Prepare '+spec.title);
@@ -10468,23 +10554,29 @@ body {
       const spec=modeSpecs[selectedMode];
       if(selectedMode==='reference')return;
       if(!active){
-        if(selectedMode!=='custom')throw Error('Choose a saved project with the required inputs for '+spec.title+'.');
+        if(selectedMode!=='custom') { await saveCurrent($('sp-name').value.trim() || 'New Project'); }
+        else {
         const text='Custom AI Director: Ask the user for their creative instructions and use only the inputs they choose. All inputs and style are optional. Do not start generation without their direction.';
         $('ravix-agent-dock')?.contentWindow?.postMessage({type:'ravix-user-prompt',text,autoSend:false},location.origin);
-        message('Custom direction prepared in the agent composer. Add your instructions and press Send.');return;
+        message('Custom direction prepared in the agent composer. Add your instructions and press Send.');return; }
       }
       const p=await api('status',{},active);
       if(spec.backend && p.mode!==spec.backend)throw Error('This saved project uses '+p.mode+'. Choose a matching '+spec.backend+' project; existing projects are not converted automatically.');
       const materials=p.materials||[];
       const present={script:materials.some(m=>m.role==='script')||!!p.inputs?.script,voice:materials.some(m=>m.role==='voiceover')||!!p.inputs?.audio,footage:materials.some(m=>['clip','image'].includes(m.role))||!!p.inputs?.clips?.length};
       const missing=spec.required.filter(k=>!present[k]);if(missing.length)throw Error('Required for '+spec.title+': '+missing.map(k=>inputTitles[k]).join(', ')+'. Attach them to a matching saved project.');
-      if(selectedMode!=='custom'&&!p.project?.style_id)throw Error('Apply a saved style to this project first.');
-      if(selectedMode!=='custom' && selected!==p.project?.style_id)throw Error('The chosen style is not yet applied. Click Apply skill to project.');
-      if(p.project.style_profile?.package_root){const v=await api('validate_style',{style_id:selected});if(!v.valid)throw Error('Skill files changed or are missing: '+v.errors.join(', '));}
+      if(selectedMode!=='custom' && selected && selected!==p.project?.style_id)throw Error('The chosen style is not yet applied. Click Apply skill to project.');
+      if(p.project?.style_profile?.package_root){const v=await api('validate_style',{style_id:selected});if(!v.valid)throw Error('Skill files changed or are missing: '+v.errors.join(', '));}
       await api('sync_draft',{kind:'saved_project',run_id:active,name:p.name,revision:p.revision,source:'Video Creator',synced_utc:new Date().toISOString()});
       const plan=await api('engine_plan',{brief:p.project.brief||'',existing_assets:!!Object.keys(p.assets||{}).length});
       await api('record',{key:'engine_route',value:plan},active);
-      const text=['Continue saved RAVIX project '+p.name+'; run_id='+active+'.','Selected mode: '+spec.title+'. Read ravix_workflow guide, status and next. '+(p.project?.style_profile?.skill_path?'Read the selected skill at '+p.project.style_profile.skill_path+'.':'Use the user’s custom creative direction.'),'Preserve attached original script/audio. Resume saved jobs; never repeat uncertain generation.','Requirements: '+(p.project.brief||''),'Planned engines: '+plan.steps.filter(x=>x.selected).map(x=>x.engine+': '+x.reason).join('; '),'Inspect reference/style sample, then render, review visuals and audio, and export editable sources. Do not claim completion from a plan. No Premiere edit unless requested.'].join('\n\n');
+      let alignmentJob='';
+      if(p.stage==='alignment'&&p.inputs?.audio){
+        const key='ravix-alignment-job-'+active,previous=localStorage.getItem(key);
+        if(previous){const check=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'job',job_id:previous})}).then(r=>r.json());if(!check.ok)throw Error('Check the previous alignment job before retrying: '+(check.error||check.message||previous));alignmentJob=previous;}
+        else {const started=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'advance',run_id:active,request_id:crypto.randomUUID()})}).then(r=>r.json());if(!started.ok||!started.job_id)throw Error(started.error||'Could not start voice alignment');alignmentJob=started.job_id;localStorage.setItem(key,alignmentJob);}
+      }
+      const text=['Continue saved RAVIX project '+p.name+'; run_id='+active+'.','Selected mode: '+spec.title+'. Read ravix_workflow guide, status and next. '+(p.project?.style_profile?.skill_path?'Read the selected skill at '+p.project.style_profile.skill_path+'.':'Use the user’s custom creative direction.'),'Preserve attached original script/audio. Resume saved jobs; never repeat uncertain generation.',...(alignmentJob?['WhisperX word alignment is already scheduled as workflow job '+alignmentJob+'. Poll that job and use its real timings; do not start a duplicate alignment.']:[]), 'Plan all scenes and creative prompts locally first. Use Google Flow Agent mode via the existing MCP for requested visuals; submit the prepared batch once and handle the one-time Approve only when shown. After generation, ask the Flow Agent to rename each generated asset to its corresponding Scene 01, Scene 02, etc.; confirm names and report ambiguity instead of guessing. Open the Flow project menu and Download project, confirm the download, extract its ZIP safely, and match each unique scene filename to the aligned narration. Keep receipts and reuse existing media. Do not play videos for creative review unless the user asks.',...(materials.some(m=>m.role==='character_reference')?['Inspect each saved character_reference image and read its written name; verify that name against the exact narration. Review the footage and candidate intervals visually against the reference, including pose and identity uncertainty; do not claim automated recognition or a match without evidence. Select verified clips for the aligned narration and record findings.']:[]),'Requirements: '+(p.project.brief||''),'Planned engines: '+plan.steps.filter(x=>x.selected).map(x=>x.engine+': '+x.reason).join('; '),'Render with aligned narration and export editable sources. Confirm asset names and timing; do not claim visual quality was reviewed when it was not. Do not play videos for creative review unless requested. No Premiere edit unless requested.'].join('\n\n');
       $('ravix-agent-dock')?.contentWindow?.postMessage({type:'ravix-user-prompt',text,autoSend:false},location.origin);
       message('Saved project and engine route prepared in the agent composer. Review and press Send to run.');
     }catch(err){message(err.message,true);panel.scrollIntoView({behavior:'smooth'});}
@@ -10505,25 +10597,25 @@ body {
  <div class="vt-file"><b id="vt-file-name">Narration</b><br><small id="vt-duration">No audio attached</small></div>
  <div id="vt-drop" style="margin:14px 0;padding:16px;border:2px dashed #8fbaa0;border-radius:12px;text-align:center"><button id="vt-add" type="button" class="vt-primary">Choose audio file</button><input id="vt-file" type="file" accept=".wav,.mp3,.m4a,.aac,.ogg,.flac,.wma,.mp4,.mov,.webm,.opus,.mkv,.aif,.aiff,.m4b" hidden><div>or drop one audio / video file here</div><small id="vt-upload-state" role="status"></small></div><div class="vt-row"><button id="vt-use">Use project voice</button><button id="vt-remove" disabled>Remove</button></div>
  <details><summary>Local audio path</summary><input class="vt-path" id="vt-path" aria-label="Audio path" placeholder="C:\\Audio\\narration.wav"><button id="vt-connect">Attach path</button></details>
- <details id="vt-script-details"><summary>Spoken transcript · optional</summary><small>Audio only: transcribe, then align. For best results, paste the exact spoken words; edit recognition mistakes and align again.</small><textarea id="vt-transcript" aria-label="Alignment transcript" placeholder="Optional exact spoken transcript"></textarea><small>Spoken language is detected automatically.</small></details>
+ <details id="vt-script-details"><summary>Spoken transcript · optional</summary><small>Audio only: transcribe, then align. For best results, paste the exact spoken words; edit recognition mistakes and align again.</small><textarea id="vt-transcript" aria-label="Alignment transcript" placeholder="Optional exact spoken transcript"></textarea><label for="vt-language">Spoken language</label><select id="vt-language"><option value="auto">Detect automatically</option><option value="hi">Hindi</option><option value="en">English</option></select><small>Choose the language when you know it. With an exact transcript this skips language detection.</small></details>
  <div class="vt-row"><button class="vt-primary" id="vt-analyze" disabled>Analyze & force align</button><small id="vt-review"></small></div><div id="vt-error" class="vt-error" role="alert"></div>
  <div class="vt-row"><label>Words per cue <input id="vt-group" type="number" min="1" max="20" value="1"></label><label>Format <select id="vt-format"><option value="srt">SRT subtitles</option><option value="vtt">WebVTT</option><option value="json">JSON word timings</option><option value="csv">CSV word timings</option><option value="txt">Plain transcript</option></select></label></div><small>Default: one word. Grouping changes subtitle cues only; original word timings stay intact.</small>
  <button id="vt-download" class="vt-download" disabled>↓ Download timing / transcript</button><details><summary>Preview word timings</summary><div class="vt-table" id="vt-preview"></div></details>`;
  $('voiceTimingPage').append(card);
- const key='ravix-voice-timing-v1';let audio='',words=[],task='',job='',busy=false,started=0,timer=null,token=0;
+ const key='ravix-voice-timing-v1';let audio='',words=[],task='',job='',busy=false,uncertain=false,started=0,timer=null,token=0;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- async function api(action,data={},extra={}){const r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data,...extra})});if(!r.ok)throw Error('RAVIX HTTP '+r.status);const j=await r.json();if(!j.ok)throw Error(j.error||'RAVIX request failed');return j.result??j;}
+ async function api(action,data={},extra={}){const r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data,...extra})});if(!r.ok)throw Error('RAVIX HTTP '+r.status);const j=await r.json();if(!j.ok){const error=Error(j.error||j.message||'RAVIX request failed');error.serverRejected=true;throw error;}return j.result??j;}
  async function resolve(action,data={},extra={}){let r=await api(action,data,extra);while(r.job_id&&['queued','running'].includes(r.status)){await new Promise(r=>setTimeout(r,700));r=await api('job',{}, {job_id:r.job_id});}return r;}
- let projectId='', restoring=false, customFile='';const storageKey=()=>projectId?key+'-project-'+projectId:key;function save(){if(restoring)return;localStorage.setItem(storageKey(),JSON.stringify({audio,task,job,started,customFile,transcript:$('vt-transcript').value,language:'auto'}));}
- function controls(){for(const id of ['vt-add','vt-use','vt-connect','vt-transcript'])$(id).disabled=busy;$('vt-remove').disabled=busy||!audio;$('vt-analyze').disabled=busy||!audio;$('vt-download').disabled=busy||!words.length;}
- function resetResult(){words=[];task='';job='';$('vt-count').textContent='— / —';$('vt-progress').value=0;$('vt-progress-label').textContent='Not started';$('vt-preview').innerHTML='';$('vt-error').textContent='';$('vt-review').textContent='';}
+ let projectId=null, restoring=false, customFile='',lastDraftFile=null,saveTimer=null;const storageKey=()=>projectId?key+'-project-'+projectId:key;function save(){if(restoring)return;clearTimeout(saveTimer);try{localStorage.setItem(storageKey(),JSON.stringify({audio,task,job,started,customFile,uncertain,transcript:$('vt-transcript').value,language:$('vt-language').value}));}catch(e){$('vt-error').textContent='Could not save this page state: '+e.message;}}function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,350);}
+ function controls(){for(const id of ['vt-add','vt-use','vt-connect','vt-transcript','vt-language'])$(id).disabled=busy;$('vt-remove').disabled=busy||!audio;$('vt-analyze').disabled=busy||!audio;$('vt-download').disabled=busy||!words.length;}
+ function resetResult(){words=[];task='';job='';uncertain=false;$('vt-count').textContent='— / —';$('vt-progress').value=0;$('vt-progress-label').textContent='Not started';$('vt-preview').innerHTML='';$('vt-error').textContent='';$('vt-review').textContent='';}
  function attach(path){token++;clearTimeout(timer);resetResult();$('vt-transcript').value='';audio=path;$('vt-path').value=audio;$('vt-file-name').textContent=audio.split(/[\\/]/).pop()||'Narration';$('vt-duration').textContent=audio?'Ready to analyze':'No audio attached';$('vt-stage').textContent=audio?'Ready for alignment':'Waiting for voice-over';$('vt-detail').textContent='Original files are never deleted by Remove.';save();controls();}
  function show(s){$('vt-stage').textContent=s.stage||s.state;const elapsed=Math.max(0,Math.round((Date.now()/1000)-(s.started||started||Date.now()/1000)));$('vt-detail').textContent=(s.state==='running'||s.state==='queued')?`${elapsed}s elapsed · ${s.completed_stages||0}/${s.total_stages||5} stages complete`:(s.review_needed?'Check recognized words; edit transcript and align again.':'Exact supplied transcript / original audio timing');if(s.duration)$('vt-duration').textContent=s.duration.toFixed(2)+' seconds'+(s.language&&s.language!=='auto'?' · '+new Intl.DisplayNames(['en'],{type:'language'}).of(s.language):'');if(s.expected_words)$('vt-count').textContent='— / '+s.expected_words;
-  if(s.state==='complete'){words=s.words||[];busy=false;$('vt-count').textContent=words.length+' / '+words.length;$('vt-progress').value=100;$('vt-progress-label').textContent='100% · alignment complete';$('vt-transcript').value=s.transcript||words.map(w=>w.word).join(' ');$('vt-review').textContent=s.review_needed?'ASR transcript: review recommended':'Aligned to supplied script';$('vt-preview').innerHTML='<table><thead><tr><th>Word</th><th>Start (s)</th><th>End (s)</th></tr></thead><tbody>'+words.slice(0,300).map(w=>`<tr><td>${esc(w.word)}</td><td>${Number(w.start).toFixed(3)}</td><td>${Number(w.end).toFixed(3)}</td></tr>`).join('')+'</tbody></table>'+(words.length>300?'<small>First 300 words shown; downloads include all words.</small>':'');save();}
+  if(s.state==='complete'){$('vt-error').textContent='';words=s.words||[];busy=false;$('vt-count').textContent=words.length+' / '+words.length;$('vt-progress').value=100;$('vt-progress-label').textContent='Timing generated · review words and timing';$('vt-transcript').value=s.transcript||words.map(w=>w.word).join(' ');$('vt-review').textContent=(s.review_needed?'Automatic transcript: check every word'+(s.asr_model?' · '+s.asr_model:''):'Supplied transcript: check timing')+((s.quality_warnings||[]).length?' · '+s.quality_warnings.join(' · '):'');$('vt-preview').innerHTML='<table><thead><tr><th>Word</th><th>Start (s)</th><th>End (s)</th></tr></thead><tbody>'+words.slice(0,300).map(w=>`<tr><td>${esc(w.word)}</td><td>${Number(w.start).toFixed(3)}</td><td>${Number(w.end).toFixed(3)}</td></tr>`).join('')+'</tbody></table>'+(words.length>300?'<small>First 300 words shown; downloads include all words.</small>':'');save();}
   else if(s.state==='failed'){busy=false;words=[];$('vt-progress').value=0;$('vt-progress-label').textContent='Failed · no timing result';$('vt-error').textContent=s.error||'Alignment failed';}
   else{$('vt-progress').removeAttribute('value');$('vt-progress-label').textContent='Working · engine does not report a reliable percentage';}controls();
  }
- async function poll(myToken){if(myToken!==token||!task)return;try{const s=await resolve('voice_timing_status',{task_id:task});if(myToken!==token)return;show(s);if(s.state==='complete'||s.state==='failed')return;if(job){const j=await api('job',{}, {job_id:job});if(myToken!==token)return;if(j.state==='complete'){show(j);return}}}catch(e){if(myToken!==token)return;$('vt-error').textContent=e.message+' · checking saved task again';}timer=setTimeout(()=>poll(myToken),1800);}
+ async function poll(myToken){if(myToken!==token||!task)return;try{const s=await resolve('voice_timing_status',{task_id:task});if(myToken!==token)return;$('vt-error').textContent='';show(s);if(s.state==='complete'||s.state==='failed')return;if(job){let j;try{j=await api('job',{}, {job_id:job});}catch(e){if(myToken!==token)return;if(e.serverRejected){show({state:'failed',stage:'Alignment failed',error:e.message});return}throw e;}if(myToken!==token)return;if(j.state==='complete'){show(j);return}}}catch(e){if(myToken!==token)return;$('vt-error').textContent=e.message+' · checking saved task again';}timer=setTimeout(()=>poll(myToken),2500);}
  const on=(id,fn)=>$(id).addEventListener('click',async()=>{try{$('vt-error').textContent='';await fn()}catch(e){$('vt-error').textContent=e.message;}});
  const drop=$('vt-drop'),filePicker=$('vt-file');
  let uploadTicket=0;
@@ -10550,39 +10642,43 @@ body {
    else e.dataTransfer.dropEffect=busy?'none':'copy';
  });
 on('vt-connect',()=>{const p=$('vt-path').value.trim();if(!p)throw Error('Enter an absolute audio path');attach(p)});on('vt-remove',()=>{customFile='';attach('');$('vt-transcript').value='';save()});
- on('vt-use',async()=>{const id=$('sp-project')?.value;if(!id)throw Error('Choose a saved production project first');const s=await resolve('status',{}, {run_id:id});if(!s.inputs?.audio)throw Error('This project has no saved narration');customFile='';attach(s.inputs.audio);$('vt-transcript').value=s.inputs.script||'';if(s.words?.length){show({state:'complete',stage:'Saved project alignment',words:s.words,duration:s.duration,transcript:s.inputs.script,review_needed:false});}save();});
- on('vt-analyze',async()=>{resetResult();busy=true;started=Date.now()/1000;task=crypto.randomUUID();const myToken=++token;save();show({state:'queued',stage:'Queued for WhisperX',started});try{const r=await api('voice_timing_analyze',{audio,transcript:$('vt-transcript').value,language:'auto',task_id:task},{request_id:task});if(myToken!==token)return;job=r.job_id||'';save();if(r.state==='complete')show(r);else poll(myToken);}catch(e){busy=false;$('vt-stage').textContent='Could not start';controls();throw e;}});
+ on('vt-use',async()=>{const id=$('sp-project')?.value;if(!id)throw Error('Choose a saved production project first');const scope=token, selectedProject=projectId;const s=await resolve('status',{}, {run_id:id});if(scope!==token||selectedProject!==projectId)return;if(!s.inputs?.audio)throw Error('This project has no saved narration');customFile='';attach(s.inputs.audio);$('vt-transcript').value=s.inputs.script||'';if(s.words?.length){show({state:'complete',stage:'Saved project alignment',words:s.words,duration:s.duration,transcript:s.inputs.script,review_needed:true});}save();});
+ on('vt-analyze',async()=>{if(!uncertain||!task){resetResult();started=Date.now()/1000;task=crypto.randomUUID();}busy=true;const myToken=++token;save();show({state:'queued',stage:'Queued for WhisperX',started});try{const r=await api('voice_timing_analyze',{audio,transcript:$('vt-transcript').value,language:$('vt-language').value,task_id:task},{request_id:task});if(myToken!==token)return;uncertain=false;job=r.job_id||'';save();if(r.state==='complete')show(r);else poll(myToken);}catch(e){if(myToken!==token)return;busy=false;uncertain=!e.serverRejected;save();$('vt-stage').textContent=uncertain?'Connection interrupted — retry the same task':'Could not start';controls();if(uncertain)throw Error('Connection interrupted. Press Analyze again to check the same task without starting a duplicate.');throw e;}});
  function stamp(t,vtt=false){const ms=Math.round(Number(t)*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;return [h,m,s].map(n=>String(n).padStart(2,'0')).join(':')+(vtt?'.':',')+String(ms%1000).padStart(3,'0');}
  function cues(ws,n){const out=[];let a=[];for(const w of ws){if(a.length&&(a.length>=n||w.start-a[a.length-1].end>.8)){out.push(a);a=[];}a.push(w);}if(a.length)out.push(a);return out;}
- on('vt-download',()=>{const n=Number($('vt-group').value);if(!Number.isInteger(n)||n<1||n>20)throw Error('Words per cue must be 1–20');const f=$('vt-format').value;let text;if(f==='json')text=JSON.stringify({audio:audio.split(/[\\/]/).pop(),timing:'WhisperX forced alignment',words},null,2);else if(f==='csv')text='word,start_seconds,end_seconds\r\n'+words.map(w=>'"'+w.word.replace(/"/g,'""')+'",'+w.start+','+w.end).join('\r\n');else if(f==='txt')text=words.map(w=>w.word).join(' ');else text=(f==='vtt'?'WEBVTT\n\n':'')+cues(words,n).map((a,i)=>(f==='srt'?i+1+'\n':'')+stamp(a[0].start,f==='vtt')+' --> '+stamp(a[a.length-1].end,f==='vtt')+'\n'+a.map(w=>w.word).join(' ')+'\n').join('\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=(audio.split(/[\\/]/).pop()||'voice').replace(/\.[^.]+$/,'')+'-'+(f==='srt'||f==='vtt'?n+'-word':'timing')+'.'+f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
- for(const id of ['vt-transcript'])$(id).addEventListener('change',()=>{if(words.length){resetResult();$('vt-stage').textContent='Transcript changed — align again';controls()}save()});
+ on('vt-download',()=>{const n=Number($('vt-group').value);if(!Number.isInteger(n)||n<1||n>20)throw Error('Words per cue must be 1–20');const f=$('vt-format').value;let text;if(f==='json')text=JSON.stringify({audio:audio.split(/[\\/]/).pop(),timing:'WhisperX forced alignment',words},null,2);else if(f==='csv')text='word,start_seconds,end_seconds\r\n'+words.map(w=>'"'+w.word.replace(/"/g,'""')+'",'+w.start+','+w.end).join('\r\n');else if(f==='txt')text=words.map(w=>w.word).join(' ');else text=(f==='vtt'?'WEBVTT\n\n':'')+cues(words,n).map((a,i)=>(f==='srt'?i+1+'\n':'')+stamp(a[0].start,f==='vtt')+' --> '+stamp(a[a.length-1].end,f==='vtt')+'\n'+a.map(w=>w.word).join(' ')+'\n').join('\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=(customFile||audio.split(/[\\/]/).pop()||'voice').replace(/\.[^.]+$/,'')+'-'+(f==='srt'||f==='vtt'?n+'-word':'timing')+'.'+f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ $('vt-transcript').addEventListener('input',()=>{if(uncertain){resetResult();$('vt-stage').textContent='Ready for alignment';}if(words.length){resetResult();$('vt-stage').textContent='Transcript changed — align again';controls()}scheduleSave()});$('vt-language').addEventListener('change',()=>{if(uncertain){resetResult();$('vt-stage').textContent='Ready for alignment';}if(words.length){resetResult();$('vt-stage').textContent='Language changed — align again';controls()}save()});
  function restore(old){
    if(!old?.audio)return;
-   customFile=old.customFile||'';attach(old.audio);if(customFile)$('vt-file-name').textContent=customFile;task=old.task||'';job=old.job||'';started=old.started||0;
-   $('vt-transcript').value=old.transcript||'';
-   if(task){busy=true;poll(++token)} controls();
+   const previous=restoring;restoring=true;try{customFile=old.customFile||'';attach(old.audio);if(customFile)$('vt-file-name').textContent=customFile;task=old.task||'';job=old.job||'';started=old.started||0;uncertain=!!old.uncertain;$('vt-transcript').value=old.transcript||'';$('vt-language').value=['auto','hi','en'].includes(old.language)?old.language:'auto';}finally{restoring=previous;}
+   if(task&&!uncertain){busy=true;poll(++token)}else if(uncertain){$('vt-stage').textContent='Connection interrupted — retry the same task';$('vt-error').textContent='Press Analyze again to check the same task without starting a duplicate.'}controls();
  }
  function cached(){try{return JSON.parse(localStorage.getItem(storageKey()))}catch{return null}}
  function selectTiming(id){
-   uploadTicket++;$('vt-upload-state').textContent='';customFile='';projectId=id||'';restoring=true;busy=false;attach('');
-   if(projectId){$('vt-stage').textContent='Loading project voice…';}
+   if((id||'')===projectId)return;
+   if(projectId!==null)save();
+   uploadTicket++;$('vt-upload-state').textContent='';customFile='';lastDraftFile=null;projectId=id||'';restoring=true;busy=false;attach('');
+   if(projectId){restore(cached());if(!uncertain&&!task)$('vt-stage').textContent=audio?'Project voice ready':'Loading project voice…';}
    else restore(cached());
    restoring=false;controls();
  }
  window.addEventListener('ravix-timing-selection',e=>selectTiming(e.detail.id));
+ window.addEventListener('ravix-timing-standalone',()=>selectTiming(''));
+ window.addEventListener('ravix-timing-draft-voice',e=>{const d=e.detail;if(d.id!==projectId)return;if(d.path){lastDraftFile=null;if(audio!==d.path){customFile='';attach(d.path)}}else if(d.file){if(lastDraftFile!==d.file){lastDraftFile=d.file;void receive([d.file]);}}else if(audio){lastDraftFile=null;customFile='';attach('')}});
  window.addEventListener('ravix-timing-project',e=>{
-   const p=e.detail;if(p.id!==projectId)return;
+   const p=e.detail;if(p.id!==projectId||(busy&&task)||(customFile&&audio))return;
    const path=p.inputs?.audio||p.materials?.find(m=>m.role==='voiceover')?.path;
-   const custom=cached();if(custom?.customFile&&custom.audio){restoring=true;restore(custom);restoring=false;controls();return;}
    if(!path){$('vt-stage').textContent='No narration in '+p.name;return}
-   restoring=true;const old=cached();attach(path);
-   $('vt-transcript').value=p.inputs?.script||'';
+   if(audio!==path&&busy)return;restoring=true;const old=cached();if(audio!==path)attach(path);
+   if(!task&&!words.length&&!busy)$('vt-transcript').value=p.inputs?.script||'';
    
-   if(old?.audio===path&&old.task)restore(old);
-   else if(p.words?.length)show({state:'complete',stage:p.name+' · saved alignment',words:p.words,duration:p.duration,transcript:p.inputs?.script});
+   if(old?.audio===path&&old.task&&!task)restore(old);
+   else if(p.words?.length)show({state:'complete',stage:p.name+' · saved alignment',words:p.words,duration:p.duration,transcript:p.inputs?.script,review_needed:true});
    else $('vt-stage').textContent=p.name+' · ready for alignment';
    restoring=false;controls();
  });
+ let projectPollBusy=false;
+ setInterval(async()=>{const id=projectId;if(!id||projectPollBusy||(busy&&task)||document.hidden||!$('voiceTimingPage').getClientRects().length||$('voiceTimingProject').value!==id)return;const alignment=localStorage.getItem('ravix-alignment-job-'+id);if(!alignment)return;projectPollBusy=true;try{const r=await fetch('/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'job',job_id:alignment})}).then(x=>x.json());if(projectId!==id)return;if(r.ok&&['queued','running'].includes(r.status)){$('vt-stage').textContent='Project voice alignment running';$('vt-progress').removeAttribute('value');$('vt-progress-label').textContent='WhisperX is working';return}if(!r.ok){$('vt-stage').textContent='Project alignment needs attention';$('vt-error').textContent=r.error||r.message||'Check alignment job';return}const p=await resolve('status',{}, {run_id:id});if(projectId===id&&p.words?.length){window.dispatchEvent(new CustomEvent('ravix-timing-project',{detail:p}));localStorage.removeItem('ravix-alignment-job-'+id)}}catch(e){if(projectId===id)$('vt-error').textContent=e.message}finally{projectPollBusy=false}},2500);
  selectTiming('');
 })();
 
@@ -10635,6 +10731,49 @@ on('vt-connect',()=>{const p=$('vt-path').value.trim();if(!p)throw Error('Enter 
 
 </script>
 <!-- REFERENCE LAB END -->
+
+<style id="compact-workspace-design">
+body.custom-director-mode #mainCanvas .workspace-grid,body.custom-director-mode #mainCanvas .engines-panel,body.custom-director-mode #mainCanvas .bottom-bar,body.custom-director-mode #mainCanvas .ravix-project-bar{display:none!important}
+#custom-director-workspace[hidden]{display:none!important}
+#custom-director-workspace{background:#fff;border:1px solid #dce9e1;border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 5px 24px #174d3110;color:#173b2b;max-width:100%;margin:16px 0}
+.custom-kicker{font-size:10px;letter-spacing:.14em;font-weight:700;color:#438260}.custom-intro h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.035em;margin:9px 0 5px}.custom-intro p,.custom-help{font-size:13px;line-height:1.5;color:#657b6d;margin:0 0 22px}.custom-label{font-size:12px;font-weight:700;display:block;margin-bottom:8px}#custom-brief{box-sizing:border-box;display:block;width:100%;min-height:230px;resize:vertical;border:1px solid #ccded3;border-radius:12px;padding:15px;font:inherit;line-height:1.55;background:#fbfdfb;color:#173b2b}#custom-brief:focus{outline:2px solid #73aa88;outline-offset:2px}.custom-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}.custom-attachments{display:flex;gap:6px;flex-wrap:wrap}.custom-toolbar button{border:1px solid #c8dbcf;border-radius:9px;padding:9px 12px;background:#fff;color:#205d40;cursor:pointer;font-weight:600}.custom-toolbar #custom-prepare{background:#14573b;color:#fff;border-color:#14573b}.custom-help{margin:0;font-size:12px}#custom-status{margin-top:10px;font-size:12px;color:#286649}#custom-status:empty{display:none}
+
+#mainCanvas .card-panel[hidden]{display:none!important}
+#mainCanvas{padding:20px 24px}
+#mainCanvas .canvas-header{margin-bottom:14px}
+#mainCanvas .modes-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:0}
+#mainCanvas .mode-card{min-width:0;min-height:0;padding:12px;gap:6px}
+#mainCanvas .mode-card-icon{width:30px;height:30px;margin-bottom:4px}
+#mainCanvas .mode-card-title{font-size:13px;line-height:1.3}
+#mainCanvas .mode-card-desc{display:none}
+#mainCanvas .mode-card{justify-content:flex-start}
+#mainCanvas .mode-card-title{overflow-wrap:normal}
+#mainCanvas .workspace-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px;align-items:start}
+#mainCanvas .card-panel{padding:14px;gap:10px;min-width:0}
+#mainCanvas .right-column-stack{gap:12px;min-width:0}
+#mainCanvas .inputs-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#mainCanvas .input-card{min-width:0;padding:9px 7px;gap:4px}
+#mainCanvas .input-card-icon{width:32px;height:32px}
+#mainCanvas #inputCard-character[hidden]{display:none!important}
+#mainCanvas #character-info{overflow-wrap:anywhere;color:#617b6b;font-size:11px}
+#mainCanvas .saved-material-info{box-sizing:border-box;width:100%;white-space:nowrap;overflow:hidden!important;text-overflow:ellipsis;padding:2px 3px!important}
+#mainCanvas .dropzone-box{padding:12px}
+#mainCanvas .skill-studio .note{padding:9px;line-height:1.4}
+#mainCanvas .skill-studio .row{margin:7px 0;gap:6px}
+#mainCanvas .skill-studio button{padding:7px 9px}
+#mainCanvas .engines-panel{margin-top:12px;padding:12px 14px}
+#mainCanvas .engines-header-row{margin:0}
+#mainCanvas .engines-grid{margin-top:10px}
+#mainCanvas .engines-grid[hidden]{display:none!important}
+#engineCompactToggle{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:3px;text-align:left}
+#engineCompactToggle:focus-visible{outline:2px solid #257654;outline-offset:3px}
+@media(max-width:850px){#mainCanvas .modes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#mainCanvas{padding:14px}#mainCanvas .modes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#mainCanvas .workspace-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>
+(()=>{const title=document.querySelector('.engines-title'),grid=document.getElementById('enginesGrid');if(!title||!grid)return;const button=document.createElement('button');button.type='button';button.id='engineCompactToggle';button.setAttribute('aria-controls','enginesGrid');button.setAttribute('aria-expanded','false');button.textContent='Engines ▾';title.replaceWith(button);grid.hidden=true;button.addEventListener('click',()=>{grid.hidden=!grid.hidden;button.setAttribute('aria-expanded',String(!grid.hidden));button.textContent=grid.hidden?'Engines ▾':'Engines ▴';});})();
+</script>
+
 </body>
 
 

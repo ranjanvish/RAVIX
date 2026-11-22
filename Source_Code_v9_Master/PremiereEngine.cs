@@ -225,7 +225,7 @@ namespace RAVIX
             {
                 if (string.IsNullOrWhiteSpace(projectDir)) projectDir = HubServer.SaveFolder;
                 Directory.CreateDirectory(projectDir);
-                string pyScript = Path.Combine(AiEngineManager.VoxDocRoot, @"skills\vox-doc\scripts\premiere_bridge.py");
+                string pyScript = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"VideoTools\visual\premiere_bridge.py");
                 if (!File.Exists(pyScript)) return "ERROR: Missing " + pyScript;
                 string pyExe = Path.Combine(AiEngineManager.GlobalModelsRoot, @"WhisperX-Fast\runtime\Scripts\python.exe");
                 if (!File.Exists(pyExe)) pyExe = "python.exe";

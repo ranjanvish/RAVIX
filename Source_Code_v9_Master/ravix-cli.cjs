@@ -70,6 +70,10 @@ function watch(kind, id) {
 }
 
 async function main(args) {
+  if (args[0] === 'doctor' || args[0] === 'agents' || args[0] === 'job' || args[0] === 'tools' || args[0] === 'video') {
+    const result = await require('./ravix-orchestration-cli.cjs').execute(args);
+    emit(result); if (result.ok === false) process.exitCode = 1; return;
+  }
   if (args[0] === 'reference') {
     const action = args[1] || 'current';
     if (!['current','list','status','create','analyze','observe','skill','brief'].includes(action)) throw Error('Use reference current|list|status|create|analyze|observe|skill|brief');
@@ -78,18 +82,22 @@ async function main(args) {
     else if (!['current','list'].includes(action)) { if(!args[2])throw Error('Supply the reference study ID'); request.run_id=args[2]; }
     if(action==='observe')request.data=JSON.parse(fs.readFileSync(args[3],'utf8').replace(/^\uFEFF/,''));
     if(action==='brief')request.data={intent:args[3]||'skill'};
-    const response=await fetch('http://127.0.0.1:17841/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
+    const response=await fetch('http://127.0.0.1:17841/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(30000)});
     if(!response.ok)throw Error('RAVIX HTTP '+response.status);
     const receipt=await response.json();emit(receipt);
     if(receipt.ok===false)process.exitCode=1;else if(receipt.job_id)watch('job',receipt.job_id);
     return;
   }
+  if (args[0] === 'silence') { const p=require('node:child_process').spawnSync('python.exe',['-X','utf8',require('node:path').join(__dirname,'AutoEditor','control.py'),...args.slice(1)],{stdio:'inherit',windowsHide:true}); if(p.error)throw p.error;process.exitCode=p.status===null?1:p.status;return; }
+  if (args[0] === 'bitrate') { const p=require('node:child_process').spawnSync('python.exe',['-X','utf8',require('node:path').join(__dirname,'VideoBitrate','control.py'),...args.slice(1)],{stdio:'inherit',windowsHide:true}); if(p.error)throw p.error;process.exitCode=p.status===null?1:p.status;return; }
+  if (args[0] === 'metadata') { const p=require('node:child_process').spawnSync('python.exe',['-X','utf8',require('node:path').join(__dirname,'MetadataCleaner','control.py'),...args.slice(1)],{stdio:'inherit',windowsHide:true}); if(p.error)throw p.error;process.exitCode=p.status===null?1:p.status;return; }
+  if (args[0] === 'speech') return require('./SpeechControl/speech-control.cjs').main(args.slice(1));
   if (args[0] === 'flow') return require('./FlowControl/flow-control.cjs').main(args.slice(1));
   if (args[0] === 'watch') return watch(args[1], args[2]);
   if (args[0] === 'run' && args.length === 2) {
     const request = JSON.parse(fs.readFileSync(args[1], 'utf8').replace(/^\uFEFF/, ''));
     const response = await fetch('http://127.0.0.1:17841/workflow', {
-      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(request)
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(request), signal: AbortSignal.timeout(30000)
     });
     if (!response.ok) throw Error('RAVIX HTTP ' + response.status);
     const receipt = await response.json();
@@ -99,6 +107,6 @@ async function main(args) {
     return;
   }
   if (args.length && !['--help','-h'].includes(args[0])) throw Error('Use --help for available commands.');
-  console.log('RAVIX CLI\n  reference current|list\n  reference create <media-path>\n  reference status|analyze|skill <study-id>\n  reference observe <study-id> <observations.json>\n  reference brief <study-id> skill|recreate|motion\n  flow --help          (Google Flow categories and live controls)\n  watch draft\n  watch project <run_id>  (saved revision)\n  watch job <job_id>      (final result)\n  run <request.json>      (submit once, print receipt and result)\nCtrl+C stops watching.');
+  console.log('RAVIX CLI\n  doctor --json\n  agents list|status --json\n  job status <run_id> --json\n  video verify <path> --json\n  tools list|inspect <tool_id> --json\n  reference current|list\n  reference create <media-path>\n  reference status|analyze|skill <study-id>\n  reference observe <study-id> <observations.json>\n  reference brief <study-id> skill|recreate|motion\n  flow --help          (Google Flow categories and live controls)\n  speech --help        (Google Speech Generation bridge)\n  watch draft\n  watch project <run_id>  (saved revision)\n  watch job <job_id>      (final result)\n  run <request.json>      (submit once, print receipt and result)\nCtrl+C stops watching.');
 }
-main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+main(process.argv.slice(2)).catch(error => { if (process.argv.includes('--json')) emit({ok:false,error:{code:error.code||'TOOL_EXECUTION_FAILED',message:error.message}}); else console.error(error.message); process.exitCode = 1; });

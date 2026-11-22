@@ -1969,6 +1969,14 @@
       transform: translateX(-50%) translateY(0);
     }
 
+  
+    .cw-media-entry{display:inline-flex;vertical-align:middle;flex-direction:column;align-items:flex-start;gap:4px;max-width:180px;cursor:pointer;color:#256547}
+    .cw-inline-preview{display:block;width:auto;height:auto;max-width:120px;max-height:100px;object-fit:contain;border-radius:8px;background:#edf4ef}
+    .cw-media-caption{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+    .cw-image-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,100px));gap:8px;margin-top:8px}.cw-image-grid .cw-media-entry{width:100%;max-width:none}.cw-image-grid .cw-inline-preview{width:100%;height:84px;max-width:none;max-height:none;object-fit:cover}.cw-media-entry:has(.cw-inline-preview) .cw-media-caption{display:none}
+    #cw-media-dialog{width:min(90vw,850px);max-height:90vh;border:1px solid #cbded2;border-radius:16px;padding:16px;background:#fff;color:#173b2b;box-shadow:0 20px 70px #0006}
+    #cw-media-dialog::backdrop{background:#13251dbb}.cw-media-dialog-head,.cw-media-dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}.cw-media-dialog-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cw-media-dialog-head button,.cw-media-dialog-actions button{border:1px solid #cbded2;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;color:#18563e}.cw-media-dialog-actions{justify-content:flex-end;margin-top:12px}#cw-media-body{display:grid;place-items:center;min-height:100px;max-height:70vh;overflow:auto;margin-top:12px;background:#f5f8f6;border-radius:10px}#cw-media-body img{max-width:100%;max-height:68vh;object-fit:contain}#cw-media-body p{padding:16px;color:#61766a}
+
   </style>
 
 
@@ -2426,6 +2434,29 @@
     let pid = '';
 
     let projectsList = [];
+    let workflowProjects = null;
+    const composerDrafts = new Map();
+
+    function setWorkflowProjects(data) {
+      if(!Array.isArray(data.projects))return;
+      const list=data.projects.filter(p=>p&&/^[a-f0-9]{32}$/i.test(p.id)&&typeof p.name==='string');
+      const id=String(data.id||'');
+      if(id && !list.some(p=>p.id===id))return;
+      workflowProjects={projects:list,id};projectsList=list;
+      const select=$('project-select');
+      select.replaceChildren(new Option('Select project...',''),...list.map(p=>new Option(p.name,p.id)));
+      select.value=id;
+      if(pid===id){updateControls();return;}
+      if(pid)composerDrafts.set(pid,{text:$('prompt').value,attachments:pendingAttachments,requestId:currentRequestId,lastPayload:lastSubmittedPayload});
+      pid=id;
+      const draft=composerDrafts.get(pid);
+      $('prompt').value=draft?.text||'';pendingAttachments=draft?.attachments||[];
+      currentRequestId=draft?.requestId||null;lastSubmittedPayload=draft?.lastPayload||null;
+      renderPendingAttachments();autoResize();
+      cursor=0;messages=[];chunks.clear();inTestTurn=false;epoch++;run='';
+      showError('');updateControls();renderFeed();
+      if(pid)void poll().then(scrollToBottom);
+    }
 
     let run = '';
 
@@ -2448,6 +2479,9 @@
     let messages = [];
 
     let pendingAttachments = [];
+    let runningProvider='', queueBusy=false;
+    let queuedMessages=[];try{queuedMessages=JSON.parse(localStorage.getItem('ravix_chat_queue_v1')||'[]');if(!Array.isArray(queuedMessages))queuedMessages=[];}catch{queuedMessages=[];}
+    for(const q of queuedMessages)if(q.state==='sending')q.state='uncertain';
 
     let agyModels = null;
 
@@ -2555,11 +2589,24 @@
     }
 
     function renderFileRevealChip(path, label) {
-      const clean = cleanFilePath(path);
-      const fileName = label || clean.split(/[\\/]/).pop() || clean;
-      const icon = getFileIcon(clean);
-      const preview=/\.(?:png|jpe?g|webp|gif)$/i.test(clean)?`<img loading="lazy" alt="Image preview" style="display:block;max-width:100%;max-height:300px;object-fit:contain" src="/agent-chat/file?project_id=${encodeURIComponent(pid || '')}&amp;path=${encodeURIComponent(clean)}" onerror="this.hidden=true;this.style.display='none'">`:'';
-      return `${preview}<span class="cw-file-reveal-chip" data-reveal-path="${encodeURIComponent(clean)}" role="button" tabindex="0" title="Click to open in Windows File Explorer: ${escapeHtml(clean)}"><span class="cw-file-reveal-icon">${icon}</span><span class="cw-file-reveal-name">${escapeHtml(fileName)}</span><span class="cw-file-reveal-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;vertical-align:-1px;"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>Show in Folder</span></span>`;
+      const clean=cleanFilePath(path),fileName=label||clean.split(/[\\/]/).pop()||clean, encoded=encodeURIComponent(clean);
+      const preview=/\.(?:png|jpe?g|webp|gif)$/i.test(clean)?`<img class="cw-inline-preview" loading="lazy" alt="${escapeHtml(fileName)}" src="/agent-chat/file?project_id=${encodeURIComponent(pid||'')}&amp;path=${encoded}" onerror="this.hidden=true">`:'';
+      return `<span class="cw-media-entry" data-preview-path="${encoded}" role="button" tabindex="0" title="Open preview: ${escapeHtml(fileName)}">${preview}<span class="cw-media-caption">${getFileIcon(clean)} ${escapeHtml(fileName)}</span></span>`;
+    }
+
+    function openMediaPreview(rawPath){
+      const path=cleanFilePath(rawPath);if(!path)return;
+      let dialog=$('cw-media-dialog');
+      if(!dialog){
+        dialog=document.createElement('dialog');dialog.id='cw-media-dialog';dialog.innerHTML='<div class="cw-media-dialog-head"><strong id="cw-media-title"></strong><button type="button" id="cw-media-close" aria-label="Close preview">✕</button></div><div id="cw-media-body"></div><div class="cw-media-dialog-actions"><button type="button" id="cw-media-reveal">Open in file manager</button></div>';
+        document.body.append(dialog);$('cw-media-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+      }
+      $('cw-media-title').textContent=path.split(/[\\/]/).pop()||path;
+      const body=$('cw-media-body');body.replaceChildren();
+      if(/\.(png|jpe?g|webp|gif)$/i.test(path)){
+        const img=document.createElement('img');img.alt=$('cw-media-title').textContent;img.src='/agent-chat/file?'+new URLSearchParams({project_id:pid||'',path});img.onerror=()=>{body.replaceChildren();const note=document.createElement('p');note.textContent='Preview unavailable. Open the file in your file manager.';body.append(note)};body.append(img);
+      }else{const note=document.createElement('p');note.textContent='Open this file in your file manager to view it.';body.append(note);}
+      $('cw-media-reveal').onclick=()=>revealInExplorer(path);if(!dialog.open)dialog.showModal();
     }
 
     let toastTimer = null;
@@ -2603,9 +2650,10 @@
     }
 
     // Helper: Safe Markdown with Automatic Local File Detection & Links
-    function renderMarkdown(md) {
+    function renderMarkdown(md, seenImages = new Set()) {
       if (!md) return '';
 
+      const images = [];
       const placeholders = [];
       function stash(content) {
         const idx = placeholders.length;
@@ -2613,6 +2661,15 @@
         return '___CW_TOKEN_' + idx + '___';
       }
 
+      function localPath(path, label) {
+        const clean = cleanFilePath(path);
+        if (/\.(?:png|jpe?g|webp|gif)$/i.test(clean)) {
+          const key = clean.toLowerCase();
+          if (!seenImages.has(key)) { seenImages.add(key); images.push(renderFileRevealChip(clean, label)); }
+          return '';
+        }
+        return stash(renderFileRevealChip(clean, label));
+      }
       let text = md;
 
       // 1. Triple-backtick code blocks
@@ -2624,17 +2681,16 @@
       text = text.replace(/`([^`]+)`/g, (match, inner) => {
         if (isLocalFilePath(inner)) {
           const clean = cleanFilePath(inner);
-          if(/\.(?:png|jpe?g|gif|webp)$/i.test(clean))return stash(renderFileRevealChip(clean,""));
-          return stash(`<code class="cw-code-pill cw-file-reveal-pill" data-reveal-path="${encodeURIComponent(clean)}" title="Click to reveal in File Explorer: ${escapeHtml(clean)}">📂 ${escapeHtml(clean)}</code>`);
+          return localPath(clean,"");
         }
         return stash(`<code class="cw-code-pill">${escapeHtml(inner)}</code>`);
       });
 
-      text=text.replace(/!?\[([^\]]*)\]\(<([A-Za-z]:[\\/][^>]+)>\)/g,(_,label,path)=>stash(renderFileRevealChip(path,label)));
+      text=text.replace(/!?\[([^\]]*)\]\(<([A-Za-z]:[\\/][^>]+)>\)/g,(_,label,path)=>localPath(path,label));
       // 3. Markdown links: [label](url)
-      text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+      text = text.replace(/!?\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
         if (isLocalFilePath(url)) {
-          return stash(renderFileRevealChip(url, label));
+          return localPath(url, label);
         }
         return stash(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="cw-chat-link">${escapeHtml(label)}</a>`);
       });
@@ -2648,7 +2704,7 @@
       // 6. Detect raw Windows file paths in text (e.g. C:\Users\... or file:///C:/...)
       const rawPathRegex = /(?:file:\/\/\/)?([a-zA-Z]:[\\/][^\s<>"'`]+[^\s<>"'`.,:;!?\)])/g;
       escaped = escaped.replace(rawPathRegex, (match, fullMatch) => {
-        return stash(renderFileRevealChip(fullMatch, ''));
+        return localPath(fullMatch, '');
       });
 
       // 7. Restore placeholders safely
@@ -2658,10 +2714,8 @@
 
       // 8. Paragraphs & Line breaks
       const paragraphs = escaped.split(/\n\n+/).filter(Boolean);
-      if (paragraphs.length <= 1) {
-        return paragraphs.join('').replace(/\n/g, '<br>');
-      }
-      return paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+      const content = paragraphs.length <= 1 ? paragraphs.join('').replace(/\n/g, '<br>') : paragraphs.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+      return content + (images.length ? `<div class="cw-image-grid">${images.join('')}</div>` : '');
     }
 
     // Format bytes
@@ -2745,11 +2799,9 @@
 
 
     function scrollToBottom() {
-
+      feedForceBottom = true;
       const container = $('messages');
-
       if (container) container.scrollTop = container.scrollHeight;
-
     }
 
 
@@ -2846,6 +2898,21 @@
 
 
 
+    function saveQueue(){localStorage.setItem('ravix_chat_queue_v1',JSON.stringify(queuedMessages));}
+    function renderQueue(){
+      let box=$('queued-messages');if(!box){box=document.createElement('div');box.id='queued-messages';box.setAttribute('aria-live','polite');$('composer-form').before(box);}
+      box.replaceChildren();box.style.cssText='max-height:100px;overflow:auto;font-size:12px;color:#456a59';
+      queuedMessages.filter(q=>q.project_id===pid).forEach(q=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;padding:4px 8px';const label=document.createElement('span');label.textContent=(q.state==='uncertain'?'Delivery uncertain — check chat before resending: ':'Queued: ')+(q.message||'(attachments)').slice(0,100);row.append(label);if(q.state==='queued'){const send=document.createElement('button');send.type='button';send.textContent='Send';send.title=active?'This connection cannot insert a message into the active turn; it will send after the turn finishes.':'Send this queued message now';send.onclick=()=>{if(active){showError('This provider connection cannot insert the queued message into the current turn. It will send after the current turn finishes.');return}void drainQueue(q)};row.append(send)}if(q.state!=='sending'){const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{queuedMessages=queuedMessages.filter(x=>x!==q);saveQueue();renderQueue()};row.append(remove)}box.append(row)});
+    }
+    async function drainQueue(selected){
+      if(active||isSubmitting||queueBusy||!pid)return;
+      const q=selected||queuedMessages.find(x=>x.project_id===pid);if(!q||q.project_id!==pid||q.state!=='queued')return;
+      queueBusy=true;q.state='sending';saveQueue();renderQueue();
+      try{const data={...q};delete data.state;await api('send',data);queuedMessages=queuedMessages.filter(x=>x!==q);saveQueue();runningProvider=q.provider;active=true;renderQueue();updateControls();setTimeout(poll,0);}
+      catch(e){if(/another agent turn is running/i.test(e.message)){q.state='queued';showError('Another turn is still running. This message remains queued.');}else{q.state='uncertain';showError('Queued message delivery is uncertain. Check chat before removing or sending again: '+e.message);}saveQueue();renderQueue();}
+      finally{queueBusy=false;}
+    }
+
     // Controls enable / disable logic
 
     function updateControls() {
@@ -2854,25 +2921,27 @@
 
       const hasContent = promptText.length > 0 || pendingAttachments.length > 0;
 
-      const canSend = !importingAttachments && !active && !isSubmitting && Boolean(pid) && hasContent;
+      const canSend = !importingAttachments && !isSubmitting && Boolean(pid) && hasContent;
 
 
 
       $('send').disabled = !canSend;
+      $('send').title=active?'Queue message for after this run':'Send message';
+      renderQueue();
 
       $('stop').disabled = !active;
 
       $('prompt').disabled = isSubmitting;
 
-      $('provider').disabled = active || isSubmitting;
+      $('provider').disabled = isSubmitting;
 
-      $('model').disabled = active || isSubmitting;
+      $('model').disabled = isSubmitting;
 
-      $('effort').disabled = active || isSubmitting;
+      $('effort').disabled = isSubmitting;
 
-      $('btn-files').disabled = active || isSubmitting;
+      $('btn-files').disabled = isSubmitting;
 
-      $('btn-path').disabled = active || isSubmitting;
+      $('btn-path').disabled = isSubmitting;
 
     }
 
@@ -3076,13 +3145,19 @@
 
     // Render Conversation Feed
 
+    let feedFrame = 0, feedForceBottom = false;
     function renderFeed() {
-
+      if (feedFrame) return;
+      feedFrame = requestAnimationFrame(() => { feedFrame = 0; renderFeedNow(); });
+    }
+    function renderFeedNow() {
       ensureSystemCard();
-
-      const mount = $('feed-mount');
-
-      mount.replaceChildren();
+      const container = $('messages');
+      const stickToBottom = feedForceBottom || !container || container.scrollHeight - container.scrollTop - container.clientHeight < 160;
+      feedForceBottom = false;
+      const feedMount = $('feed-mount');
+      const mount = document.createDocumentFragment();
+      const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant');
 
 
 
@@ -3148,7 +3223,7 @@
 
         let actionsHtml = '';
 
-        const isLastAssistant = !isUser && !isSystem && (msg === messages.filter(m => m.role === 'assistant').pop());
+        const isLastAssistant = !isUser && !isSystem && (msg === lastAssistant);
 
         if (!isUser && !isSystem && isLastAssistant) {
 
@@ -3188,13 +3263,23 @@
 
 
 
+        // Build message text first so the same path is not rendered twice.
+        const seenImages = new Set();
+        const contentHtml = !isSystem && msg.role !== 'approval' ? renderMarkdown(msg.content, seenImages) : '';
+
         // Attachments
 
         let attachmentsHtml = '';
 
         if (msg.attachments && msg.attachments.length) {
 
-          attachmentsHtml = msg.attachments.map(att => {
+          attachmentsHtml = msg.attachments.filter(att => {
+            const value = typeof att === 'string' ? att : att.path;
+            if (!value || !/\.(?:png|jpe?g|webp|gif)$/i.test(value)) return true;
+            const key = cleanFilePath(value).toLowerCase();
+            if (seenImages.has(key)) return false;
+            seenImages.add(key); return true;
+          }).map(att => {
 
             const fileName = typeof att === 'string' ? att.split(/[\\/]/).pop() : att.name;
 
@@ -3204,9 +3289,9 @@
 
             const isImg = /^(jpg|jpeg|png|webp|gif)$/i.test(ext);
 
-            const preview = att.previewUrl || (isImg && filePath ? ('/agent-chat/file?path=' + encodeURIComponent(filePath)) : null);
+            const preview = att.previewUrl || (isImg && filePath ? ('/agent-chat/file?project_id=' + encodeURIComponent(pid || '') + '&path=' + encodeURIComponent(filePath)) : null);
 
-            const meta = att.meta || (ext + (att.size ? ' • ' + formatBytes(att.size) : ' • 239 KB'));
+            const meta = att.meta || (ext + (att.size ? ' • ' + formatBytes(att.size) : ''));
 
 
 
@@ -3220,7 +3305,7 @@
 
             return `
 
-              <div class="cw-attachment-card" data-reveal-path="${encodeURIComponent(filePath || fileName)}" style="cursor:pointer;" title="Click to show in File Explorer: ${escapeHtml(filePath || fileName)}">
+              <div class="cw-attachment-card" data-preview-path="${encodeURIComponent(filePath || fileName)}" role="button" tabindex="0" title="Open preview: ${escapeHtml(fileName)}">
 
                 ${preview ? `<img class="cw-attachment-thumb" src="${preview}" alt="">` : `<span class="cw-attachment-thumb" style="display:grid;place-items:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 17 8-8a3 3 0 0 0-4-4L4 14a5 5 0 0 0 7 7l9-9 M7 15l8-8"/></svg></span>`}
 
@@ -3228,7 +3313,7 @@
 
                   <span class="cw-attachment-name" title="${escapeHtml(fileName)}">${formattedName}</span>
 
-                  <span class="cw-attachment-meta">${escapeHtml(meta)} &bull; <span style="color:#00865c;font-weight:600;">📂 Show in Folder</span></span>
+                  <span class="cw-attachment-meta">${escapeHtml(meta)} · Open preview</span>
 
                 </div>
 
@@ -3342,13 +3427,13 @@
 
           let activitiesHtml = '';
 
-          if (msg.activities && msg.activities.length) {
+          if (active && msg === lastAssistant && msg.activities && msg.activities.length) {
 
             activitiesHtml = `
 
               <div class="cw-activities-list">
 
-                ${msg.activities.map(act => `<div class="cw-activity-item"><span class="cw-activity-icon">⚡</span><span>${escapeHtml(act)}</span></div>`).join('')}
+                ${msg.activities.slice(-1).map(act => `<div class="cw-activity-item"><span class="cw-activity-icon">⚡</span><span>${escapeHtml(act)}</span></div>`).join('')}
 
               </div>
 
@@ -3362,7 +3447,7 @@
 
             <div class="cw-bubble">
 
-              ${renderMarkdown(msg.content)}
+              ${contentHtml}
 
             </div>
 
@@ -3470,7 +3555,8 @@
         }
       }
 
-      scrollToBottomIfNear();
+      feedMount.replaceChildren(mount);
+      if (stickToBottom && container) container.scrollTop = container.scrollHeight;
 
     }
 
@@ -3768,7 +3854,7 @@
 
       try {
 
-        const res = await api('events?project_id=' + encodeURIComponent(pid) + '&provider=' + encodeURIComponent($('provider').value) + '&cursor=' + cursor + '&wait=1');
+        const res = await api('events?project_id=' + encodeURIComponent(pid) + '&provider=' + encodeURIComponent((active && runningProvider) || $('provider').value) + '&cursor=' + cursor + '&wait=1');
 
         if (token !== epoch) return;
 
@@ -3778,7 +3864,15 @@
 
         active = res.state === 'running';
 
-        (res.lines || []).forEach(handleEventLine);
+        // Replay long histories in small batches so navigation and typing remain responsive.
+        const lines = res.lines || [];
+        for (let i = 0; i < lines.length; i++) {
+          handleEventLine(lines[i]);
+          if ((i + 1) % 250 === 0 && i + 1 < lines.length) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (token !== epoch) return;
+          }
+        }
 
         ensureSystemCard();
 
@@ -3788,16 +3882,16 @@
 
           setTimeout(poll, 60);
 
-        }
+        } else { setTimeout(drainQueue, 0); }
 
       } catch (e) {
 
         // Suppress transient poll blips
 
       } finally {
-
         polling = false;
-
+        // A project/provider switch may occur while a history batch is yielding.
+        if (token !== epoch) setTimeout(poll, 0);
       }
 
     }
@@ -3845,8 +3939,9 @@
         status = await api('status');
 
         $('provider').value = status.provider || 'antigravity';
+        if(status.state==='running') runningProvider=$('provider').value;
 
-        pid = status.project_id || '';
+        pid = workflowProjects ? workflowProjects.id : (status.project_id || '');
 
 
 
@@ -3856,7 +3951,11 @@
 
         projSelect.replaceChildren(new Option('Select project...', ''));
 
-        if (status.projects && status.projects.length) {
+        if (workflowProjects) {
+
+          projectsList = workflowProjects.projects;
+
+        } else if (status.projects && status.projects.length) {
 
           projectsList = status.projects;
 
@@ -3874,7 +3973,7 @@
 
         if (pid) projSelect.value = pid;
 
-        else if (projectsList.length) {
+        else if (!workflowProjects && projectsList.length) {
 
           pid = projectsList[0].id;
 
@@ -3884,7 +3983,7 @@
 
 
 
-        await populateModels();
+        void populateModels();
 
         messages = [];
 
@@ -3937,7 +4036,7 @@
       }
     }
     async function attachDropped(items){
-      if(importingAttachments||active||isSubmitting)return;
+      if(importingAttachments||isSubmitting)return;
       if(!pid){showError('Select a chat project first.');return;}
       const project=pid, selection=epoch;
       importingAttachments=true;updateControls();
@@ -3968,6 +4067,7 @@
       finally{importingAttachments=false;$('attach-progress').textContent='';updateControls();}
     }
     function handleIncomingFiles(files){return attachDropped(Array.from(files||[]));}
+    window.ravixAttachDropped = attachDropped;
     // Attach local absolute path
 
     function attachLocalPath(rawPath) {
@@ -4045,21 +4145,50 @@
 
     // Send Message
 
+    function prepareCreatorProject(id){
+      if(!workflowProjects||window.parent===window)return Promise.resolve({id});
+      const requestId=crypto.randomUUID();
+      return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error('Project preparation timed out. Check project status before retrying.'));},180000);
+        function receive(e){if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='ravix-prepare-result'||e.data.requestId!==requestId)return;clearTimeout(timer);window.removeEventListener('message',receive);e.data.ok?resolve(e.data):reject(Error(e.data.error||'Could not prepare project'));}
+        window.addEventListener('message',receive);window.parent.postMessage({type:'ravix-prepare-project',id,requestId},location.origin);
+      });
+    }
+
     async function sendMessage() {
 
-      if (importingAttachments || isSubmitting || active) return;
+      if (importingAttachments || isSubmitting) return;
 
 
 
       const promptInput = $('prompt');
 
-      const text = promptInput.value.trim();
+      let text = promptInput.value.trim();
+      const originalText = text;
 
       const atts = pendingAttachments.map(a => a.path);
 
 
 
       if (!text && !atts.length) return;
+      const codeOnly=/(?:only|pure(?:ly)?|fully|सिर्फ|केवल|पूरा|फुली)[\s\S]{0,55}(?:code|कोड)|(?:code|कोड)[\s\S]{0,55}(?:only|सिर्फ|केवल|से)/i.test(text)&&/(?:hyperframes?|हाइपरफ्रेम|हाइपरफ्रेम्स)/i.test(text);
+      if(codeOnly) text+='\n\nProduction constraint: create the visuals as code-driven HyperFrames animation. Do not substitute previously generated images, stock imagery, footage, or Google Flow media unless I explicitly request them. Preserve the selected project script and narration; check the rendered source and output before claiming code-only.';
+      if(active){
+        const entry={request_id:'req_'+crypto.randomUUID().replace(/-/g,''),project_id:pid,provider:$('provider').value,model:$('model').value,effort:$('effort').value,message:text,attachments:atts,state:'queued'};
+        queuedMessages.push(entry);saveQueue();promptInput.value='';pendingAttachments=[];renderPendingAttachments();autoResize();renderQueue();updateControls();return;
+      }
+
+      if(workflowProjects && pid){
+        isSubmitting=true;updateControls();
+        try{const prepared=await prepareCreatorProject(pid);if(prepared.id!==pid)throw Error('Project changed during preparation');
+          if(prepared.job)promptInput.value=text+'\n\nUse the selected project’s attached script and original voice-over. WhisperX alignment job '+prepared.job+' is already running; poll it and preserve its word timings. Do not invent narration or omit the audio.';
+          else if(prepared.hasMaterials)promptInput.value=text+'\n\nUse the selected project’s attached script and original voice-over; inspect its saved workflow and timings before production.';
+          if(prepared.job||prepared.hasMaterials)text=promptInput.value.trim();
+          if(prepared.outputFolder)text+='\n\nSave reviewed deliverables and supporting project files to the selected project output folder: '+prepared.outputFolder+'. Preserve previous versions; do not overwrite them.';
+        }catch(e){showError(e.message);return;}finally{isSubmitting=false;updateControls();}
+      }
+
+
+      if (!pid && workflowProjects) { showError('Choose a project in Video Creator first.'); return; }
 
       if (!pid) {
 
@@ -4110,6 +4239,7 @@
       try {
 
         active = true;
+        runningProvider=$('provider').value;
 
         updateControls();
 
@@ -4137,7 +4267,7 @@
 
 
 
-        if (promptInput.value === text) {
+        if (promptInput.value.trim() === originalText || promptInput.value.trim() === text) {
 
           promptInput.value = '';
 
@@ -4239,8 +4369,11 @@
 
     window.addEventListener('DOMContentLoaded', () => {
 
-      // Global click delegation for file reveals in File Explorer
+      // Preview media first; the preview offers an explicit File Manager action.
       document.addEventListener('click', (ev) => {
+        const preview=ev.target.closest('[data-preview-path]');
+        if(preview && !ev.target.closest('.cw-attachment-remove')){ev.preventDefault();ev.stopPropagation();openMediaPreview(decodeURIComponent(preview.getAttribute('data-preview-path')));return;}
+
         const chip = ev.target.closest('[data-reveal-path]');
         if (chip) {
           if (ev.target.closest('.cw-attachment-remove')) return;
@@ -4259,12 +4392,15 @@
           if (href.startsWith('file:///') || href.startsWith('file://') || /^[a-zA-Z]:[\\/]/.test(href)) {
             ev.preventDefault();
             ev.stopPropagation();
-            revealInExplorer(href);
+            openMediaPreview(href);
             return;
           }
         }
       });
 
+
+      document.addEventListener('contextmenu',ev=>{const preview=ev.target.closest('[data-preview-path]');if(!preview)return;ev.preventDefault();openMediaPreview(decodeURIComponent(preview.getAttribute('data-preview-path')));});
+      document.addEventListener('keydown',ev=>{const preview=ev.target.closest?.('[data-preview-path]');if(preview&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openMediaPreview(decodeURIComponent(preview.getAttribute('data-preview-path')));}});
 
       // Input handlers
 
@@ -4338,7 +4474,8 @@
 
         if (status?.providers) updateCliStatusBar(status.providers);
 
-        await populateModels();
+        void populateModels();
+        if(active){updateControls();return;}
 
         cursor = 0;
 
@@ -4370,6 +4507,8 @@
 
       $('project-select').addEventListener('change', async e => {
 
+        if(workflowProjects){window.parent.postMessage({type:'ravix-project-chosen',id:e.target.value},location.origin);return;}
+
         pid = e.target.value;
         window.parent.postMessage({type:'ravix-project-chosen',id:pid,name:e.target.selectedOptions[0]?.textContent},location.origin);
 
@@ -4397,7 +4536,7 @@
 
       const filePicker = $('file-picker');
       $('btn-folder').onclick=async()=>{
-        if(active||isSubmitting||importingAttachments)return;
+        if(isSubmitting||importingAttachments)return;
         if(!pid){showError('Select a chat project first.');return;}
         const project=pid;
         try{
@@ -4490,7 +4629,9 @@
 
         if (ev.origin !== location.origin) return;
 
-        if (ev.data?.type === 'ravix-project') {
+        if(ev.source===window.parent && ev.data?.type==='ravix-workflow-projects') { setWorkflowProjects(ev.data); return; }
+
+        if (ev.data?.type === 'ravix-project' && !workflowProjects) {
 
           const newId = ev.data.id;
 
@@ -4549,6 +4690,8 @@
         }
 
       });
+
+      if(window.parent!==window)window.parent.postMessage({type:'ravix-workflow-ready'},location.origin);
 
 
 

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "verified_date": "2026-11-07",
+  "verified_date": "2026-11-21",
   "scope": "Google Flow project editor in Brave; live labels remain authoritative",
   "categories": [
     {
@@ -270,19 +270,17 @@
         }
       ],
       "features": [
-        "The Eccentric",
-        "The Professional",
-        "The Wildcard",
-        "The Familiar",
-        "The Wicked",
-        "The Fantastical",
-        "Describe your character",
-        "Format",
-        "Model",
-        "Upload",
-        "Add from project"
+        "New character",
+        "Portrait generation",
+        "Create body",
+        "Body and outfit prompt",
+        "Character name",
+        "Character personality",
+        "Select a voice",
+        "Voice customization",
+        "Done"
       ],
-      "notes": "Empty Characters view opens the designer. Presets and generation were not submitted. With existing characters, inspect their list and choose Create character to enter the designer.",
+      "notes": "In an existing Characters list choose New character. Portrait generates first; Create body opens a separate body/outfit prompt with portrait ingredient and requires a separate generation. Review adult anatomy, head-to-body scale, height and face against portrait before using. Save named voice and then Add to character; Done and reopen to verify. Create body is not an identity guarantee. Do not regenerate an unknown job.",
       "status": "observed",
       "expect": null
     },
@@ -584,71 +582,6 @@
       "expect": "crop_free Frames"
     },
     {
-      "id": "agent.chat",
-      "category": "agent",
-      "title": "Agent conversation / एजेंट चैट",
-      "route": [
-        {
-          "mode": "agent"
-        }
-      ],
-      "features": [
-        "Expand",
-        "Prompt",
-        "Conversation",
-        "Reference attachments",
-        "Generate"
-      ],
-      "notes": "Uses existing Agent expanded action. No message is sent by opening this section.",
-      "status": "observed",
-      "expect": null
-    },
-    {
-      "id": "agent.instructions",
-      "category": "agent",
-      "title": "Agent instructions / एजेंट निर्देश",
-      "route": [
-        {
-          "label": "Agent instructions"
-        }
-      ],
-      "features": [
-        "Add instruction",
-        "Instruction name",
-        "Instruction description",
-        "Reference",
-        "Active toggle",
-        "Delete instruction",
-        "Done"
-      ],
-      "notes": "Project-specific Google Flow instructions; different from RAVIX CLI agent instructions.",
-      "status": "observed",
-      "expect": "add Add instruction"
-    },
-    {
-      "id": "agent.settings",
-      "category": "agent",
-      "title": "Agent settings / एजेंट सेटिंग्स",
-      "route": [
-        {
-          "label": "Settings",
-          "role": "button",
-          "position": "bottom"
-        }
-      ],
-      "features": [
-        "Generation confirmation",
-        "Default image model",
-        "Image ratio and count",
-        "Default video model",
-        "Video ratio and count",
-        "Save"
-      ],
-      "notes": "Requires Agent composer active. Confirmation and hidden fields must be read live; Save commits changes.",
-      "status": "observed",
-      "expect": "Image generation default model"
-    },
-    {
       "id": "trash.list",
       "category": "trash",
       "title": "Trash / ट्रैश",
@@ -665,6 +598,182 @@
       "notes": "Empty Trash observed. Permanent delete is never an inspection action.",
       "status": "observed",
       "expect": "undo Restore all"
+    },
+    {
+      "id": "agent.chat",
+      "category": "agent",
+      "title": "Agent conversation / एजेंट चैट",
+      "route": [
+        {
+          "mode": "agent"
+        }
+      ],
+      "features": [
+        "Flow Agent toggle",
+        "Use side panel",
+        "Prompt",
+        "Conversation",
+        "Session history",
+        "Agent settings"
+      ],
+      "notes": "Opens the agent side panel without sending a message.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": null
+    },
+    {
+      "id": "agent.settings",
+      "category": "agent",
+      "title": "Agent settings / एजेंट सेटिंग्स",
+      "route": [
+        {
+          "mode": "agent"
+        },
+        {
+          "label": "Agent settings",
+          "role": "button"
+        }
+      ],
+      "features": [
+        "Generation confirmation",
+        "Image defaults",
+        "Video defaults",
+        "Instructions"
+      ],
+      "notes": "Project-specific settings. Do not change confirmation or defaults without request.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": "Agent settings"
+    },
+    {
+      "id": "agent.image_defaults",
+      "category": "agent",
+      "title": "Agent image defaults / इमेज डिफ़ॉल्ट",
+      "route": [
+        {
+          "mode": "agent"
+        },
+        {
+          "label": "Agent settings",
+          "role": "button"
+        },
+        {
+          "labelPrefix": "image Image defaults",
+          "role": "button"
+        }
+      ],
+      "features": [
+        "Image model",
+        "Aspect ratio",
+        "Output count",
+        "Quality"
+      ],
+      "notes": "Inspect live options; changes affect project defaults.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": "Image defaults"
+    },
+    {
+      "id": "agent.video_defaults",
+      "category": "agent",
+      "title": "Agent video defaults / वीडियो डिफ़ॉल्ट",
+      "route": [
+        {
+          "mode": "agent"
+        },
+        {
+          "label": "Agent settings",
+          "role": "button"
+        },
+        {
+          "labelPrefix": "videocam Video defaults",
+          "role": "button"
+        }
+      ],
+      "features": [
+        "Video model",
+        "Aspect ratio",
+        "Output count"
+      ],
+      "notes": "Inspect live options; changes affect project defaults.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": "Video defaults"
+    },
+    {
+      "id": "agent.history",
+      "category": "agent",
+      "title": "Agent session history / सेशन इतिहास",
+      "route": [
+        {
+          "mode": "agent"
+        },
+        {
+          "label": "Open session history",
+          "role": "button"
+        }
+      ],
+      "features": [
+        "Session list",
+        "Create new session",
+        "Open existing session"
+      ],
+      "notes": "Opening history does not create or switch a session.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": "Session history"
+    },
+    {
+      "id": "agent.memory",
+      "title": "Agent Memory / एजेंट मेमोरी",
+      "category": "agent",
+      "route": [
+        {
+          "mode": "agent"
+        },
+        {
+          "label": "Agent settings",
+          "role": "button"
+        }
+      ],
+      "features": [
+        "Add new",
+        "Memory title",
+        "Memory description",
+        "Use memory",
+        "Add reference",
+        "Delete memory"
+      ],
+      "notes": "Project-specific Memory replaces the earlier Agent instructions UI. Open settings to inspect. Add new creates a blank entry; mutate only on explicit request. Use fresh controls, match the exact entry, and verify persistence by reopening. Never delete or change unrelated entries.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": "Agent settings"
+    },
+    {
+      "id": "agent.instructions",
+      "title": "Agent instructions (Memory) / एजेंट निर्देश",
+      "category": "agent",
+      "route": [
+        {
+          "mode": "agent"
+        },
+        {
+          "label": "Agent settings",
+          "role": "button"
+        }
+      ],
+      "features": [
+        "Add new",
+        "Memory title",
+        "Memory description",
+        "Use memory",
+        "Add reference",
+        "Delete memory"
+      ],
+      "notes": "Project-specific Memory replaces the earlier Agent instructions UI. Open settings to inspect. Add new creates a blank entry; mutate only on explicit request. Use fresh controls, match the exact entry, and verify persistence by reopening. Never delete or change unrelated entries.",
+      "status": "observed",
+      "expect": null,
+      "expectHeading": "Agent settings"
     }
   ]
 }

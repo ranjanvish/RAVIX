@@ -61,9 +61,11 @@
   function upload(file) { return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest(); xhr.open('POST', '/agent-chat/upload?project_id=' + encodeURIComponent(pid) + '&name=' + encodeURIComponent(file.name));
     xhr.setRequestHeader('X-Ravix-Chat', '1');
+    xhr.timeout = 120000;
     xhr.upload.onprogress = e => { progress.textContent = e.lengthComputable ? 'Uploading ' + file.name + ': ' + e.loaded.toLocaleString() + ' / ' + e.total.toLocaleString() + ' bytes' : 'Uploading ' + file.name + ': ' + e.loaded.toLocaleString() + ' bytes'; };
     xhr.onload = () => { let data; try { data = JSON.parse(xhr.responseText); } catch {} if (xhr.status >= 200 && xhr.status < 300 && data?.path) resolve(data); else reject(Error(data?.error || 'Upload failed: ' + xhr.status)); };
     xhr.onerror = () => reject(Error('Upload connection failed'));
+    xhr.ontimeout = () => reject(Error('Upload timed out after 2 minutes'));
     xhr.send(file);
   }); }
   async function addFiles(input) {

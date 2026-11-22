@@ -4,6 +4,7 @@ param(
     [string]$ChromeSource,
     [string]$Version,
     [switch]$ValidateOnly,
+    [switch]$CompileOnly,
     [switch]$AllowSameVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -20,7 +21,7 @@ $InstallRoot = [IO.Path]::GetFullPath($InstallRoot).TrimEnd('\')
 $SourceRoot = [IO.Path]::GetFullPath($SourceRoot).TrimEnd('\')
 $ChromeSource = [IO.Path]::GetFullPath($ChromeSource).TrimEnd('\')
 $exe = Join-Path $InstallRoot 'RAVIX.exe'
-$stage = Join-Path $InstallRoot 'RAVIX_staging.exe'
+$stage = if ($CompileOnly) { Join-Path $SourceRoot 'RAVIX_test_staging.exe' } else { Join-Path $InstallRoot 'RAVIX_staging.exe' }
 $old = Join-Path $InstallRoot 'RAVIX_rollback.tmp'
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $files = @('RAVIX.cs','HubServer.cs','AiEngineManager.cs','PremiereEngine.cs',
@@ -33,7 +34,7 @@ $required = @($exe,$csc,(Join-Path $SourceRoot 'ravix.ico'),(Join-Path $SourceRo
     (Join-Path $SourceRoot 'webview2\Microsoft.Web.WebView2.Core.dll'),
     (Join-Path $SourceRoot 'webview2\Microsoft.Web.WebView2.WinForms.dll'),
     (Join-Path $SourceRoot 'webview2\WebView2Loader.dll'),
-    (Join-Path $SourceRoot 'engine_src\vox-doc.zip'),(Join-Path $SourceRoot 'model_setup.py'),
+    (Join-Path $SourceRoot 'engine_src\video-tools.zip'),(Join-Path $SourceRoot 'model_setup.py'),
     (Join-Path $ChromeSource 'manifest.json')) + @($files | ForEach-Object { Join-Path $SourceRoot $_ })
 foreach ($file in $required) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing build input: $file" } }
 $installedVersion = (Get-Content -LiteralPath (Join-Path $InstallRoot 'hub-version.txt') -Raw).Trim()
@@ -74,7 +75,7 @@ try {
         '/reference:System.Web.Extensions.dll','/reference:System.IO.Compression.dll',
         ('/reference:' + (Join-Path $SourceRoot 'webview2\Microsoft.Web.WebView2.Core.dll')),
         ('/reference:' + (Join-Path $SourceRoot 'webview2\Microsoft.Web.WebView2.WinForms.dll')),
-        ('/resource:' + (Join-Path $SourceRoot 'engine_src\vox-doc.zip') + ',RAVIX.VoxDoc'),
+        ('/resource:' + (Join-Path $SourceRoot 'engine_src\video-tools.zip') + ',RAVIX.VideoTools'),
         ('/resource:' + $zip + ',RAVIX.Extension'),
         ('/resource:' + (Join-Path $SourceRoot 'model_setup.py') + ',RAVIX.ModelSetup'),
         ('/resource:' + (Join-Path $SourceRoot 'ravix-dashboard.html') + ',RAVIX.Dashboard'))
@@ -84,6 +85,7 @@ try {
     $compileExit = $LASTEXITCODE
     Write-Output "CSC_EXIT_CODE=$compileExit"
     if ($compileExit -ne 0 -or -not (Test-Path -LiteralPath $stage)) { throw "Compilation failed; installed EXE was not changed (exit $compileExit)" }
+    if ($CompileOnly) { Write-Output "COMPILE_ONLY_OK|Version=$Version"; return }
     $metadataPaths = @((Join-Path $InstallRoot 'hub-version.txt'),(Join-Path $InstallRoot 'hub-build-stamp.txt'),
         (Join-Path $InstallRoot 'version.json'),(Join-Path $InstallRoot 'extension\manifest.json'),
         (Join-Path $InstallRoot 'cep_panel\CSXS\manifest.xml'))

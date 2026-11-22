@@ -77,9 +77,9 @@
     if (follow && (item?.type === 'ravix.delta' || item?.type === 'ravix.agent' || item?.event === 'step_update')) feed.scrollTop = feed.scrollHeight;
   };
   const oldSend = $('send').onclick;
-  $('send').onclick = async e => { if (!pid || active || $('send').disabled) return; showWorking(); await oldSend(e); if (!active) hideWorking(); };
-  const oldStop = $('stop').onclick; $('stop').onclick = async e => { await oldStop(e); hideWorking(); };
-  const oldProviderChange = $('provider').onchange; $('provider').onchange = e => { hideWorking(); oldProviderChange(e); };
+  $('send').onclick = async e => { if (!pid || active || $('send').disabled) return; showWorking(); if (oldSend) await oldSend(e); if (!active) hideWorking(); };
+  const oldStop = $('stop').onclick; $('stop').onclick = async e => { if (oldStop) await oldStop(e); hideWorking(); };
+  const oldProviderChange = $('provider').onchange; $('provider').onchange = e => { hideWorking(); if (oldProviderChange) oldProviderChange(e); };
   window.addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'ravix-project') hideWorking(); });
 
   let cachedCodex = [], cachedAntigravity = [], agyLoading = false;
@@ -108,8 +108,8 @@
     }
   };
   models();
-  setInterval(async () => {
-    if (!status?.providers?.some(x => x.status === 'checking')) return;
+  let _statusPollInterval = setInterval(async () => {
+    if (!status?.providers?.some(x => x.status === 'checking')) { clearInterval(_statusPollInterval); return; }
     try { status = await api('status'); const selected = status.providers.find(x => x.id === $('provider').value); $('state').textContent = selected?.status || 'Unknown'; models(); controls(); } catch {}
   }, 1800);
 })();
