@@ -144,32 +144,15 @@ async function importFolder(ctx, folderPath, binName, recursive = false) {
         var importedItems = [];
         var errors = [];
         
-        function importFiles(dir, targetBin) {
-          var files = dir.getFiles();
-          for (var i = 0; i < files.length; i++) {
-            var file = files[i];
-            if (file instanceof File) {
-              try {
-                var item = targetBin.importFiles([file.fsName]);
-                if (item && item.length > 0) {
-                  importedItems.push({
-                    name: file.name,
-                    path: file.fsName,
-                    id: item[0].nodeId
-                  });
-                }
-              } catch (e) {
-                errors.push({
-                  file: file.name,
-                  error: e.toString()
-                });
-              }
-            } else if (file instanceof Folder && ${recursive}) {
-              importFiles(file, targetBin);
-            }
+        var paths = [];
+        function collect(dir) {
+          var entries = dir.getFiles();
+          for (var n = 0; n < entries.length; n++) {
+            var entry = entries[n];
+            if (entry instanceof File) paths.push(entry.fsName);
+            else if (entry instanceof Folder && ${recursive}) collect(entry);
           }
         }
-        
         var targetBin = app.project.rootItem;
         ${binName ? `
         // Same silent reparent as create_bin: an unresolved destination bin sent the
@@ -194,10 +177,24 @@ async function importFolder(ctx, folderPath, binName, recursive = false) {
           });
         }` : ''}
         
-        importFiles(folder, targetBin);
+        if (!folder.exists) return JSON.stringify({success:false,error:"Folder not found"});
+        collect(folder);
+        if (paths.length) app.project.importFiles(paths, true, targetBin, false);
+        var byPath = {};
+        for (var k=0; k<targetBin.children.numItems; k++) {
+          var child=targetBin.children[k];
+          if (child.type===2 || !child.getMediaPath) continue;
+          var mediaPath=child.getMediaPath();
+          if (mediaPath) byPath[new File(mediaPath).fsName.toLowerCase()]=child;
+        }
+        for (var k=0; k<paths.length; k++) {
+          var match=byPath[paths[k].toLowerCase()];
+          if (match) importedItems.push({name:match.name,path:paths[k],id:match.nodeId});
+          else errors.push({file:paths[k],error:"Item missing from destination bin after import"});
+        }
         
         return JSON.stringify({
-          success: true,
+          success: errors.length === 0,
           importedItems: importedItems,
           errors: errors,
           totalImported: importedItems.length,

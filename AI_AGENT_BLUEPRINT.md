@@ -1,7 +1,7 @@
-# RAVIX v10.0.144 — Complete AI Agent Replication & Architecture Blueprint
+# RAVIX v10.0.147 — Complete AI Agent Replication & Architecture Blueprint
 
 > **To Any AI Agent (Antigravity, Claude Code, Cursor, Codex, OpenAI Operator, etc.)**:  
-> If a developer asks you to clone, rebuild, or run this repository to produce a **100% identical, fully running instance of RAVIX v10.0.144**, follow this exact operational specification.
+> If a developer asks you to clone, rebuild, or run this repository to produce a **100% identical, fully running instance of RAVIX v10.0.147**, follow this exact operational specification.
 
 ---
 
@@ -15,12 +15,12 @@ graph TD
     Agent <-->|MCP Tools / HTTP 127.0.0.1:17841| Hub[RAVIX Core Hub & McpHost.exe]
     
     subgraph Browser Engine [Tier 1: Web Automation]
-        Hub <-->|Long-Poll & WebSockets| FlowExt[RAVIX Flow Chrome Extension v10.0.144]
+        Hub <-->|Long-Poll & WebSockets| FlowExt[RAVIX Flow Chrome Extension v10.0.147]
         FlowExt <-->|DOM Automation & Telepathy| GoogleFlow[Google Flow Studio flow.google.com]
     end
     
     subgraph Editing Engine [Tier 2: Timeline NLE]
-        Hub <-->|0ms CEP Bridge| StudioExt[RAVIX Studio CEP Panel v10.0.144]
+        Hub <-->|0ms CEP Bridge| StudioExt[RAVIX Studio CEP Panel v10.0.147]
         StudioExt <-->|JSX ExtendScript| Premiere[Adobe Premiere Pro Timeline]
     end
     
@@ -38,8 +38,8 @@ graph TD
 | Directory | Component | Description |
 |---|---|---|
 | `Source_Code_v9_Master/` | **RAVIX Core & Hub** | Full C# (.NET 4.8 / WinForms) solution, MCP host, Python engines, WhisperX runner, UI dashboards. |
-| `Chrome_Extension/` | **RAVIX Flow v10.0.144** | Manifest V3 extension for Chrome/Brave. Injects real-time HUD, executes DOM actions on `flow.google.com`. |
-| `CEP_Extension_v9/` | **RAVIX Studio v10.0.144** | Adobe Premiere Pro CEP extension (`com.ravix.studio`). Interacts with active sequence and playhead. |
+| `Chrome_Extension/` | **RAVIX Flow v10.0.147** | Manifest V3 extension for Chrome/Brave. Injects real-time HUD, executes DOM actions on `flow.google.com`. |
+| `CEP_Extension_v9/` | **RAVIX Studio v10.0.147** | Adobe Premiere Pro CEP extension (`com.ravix.studio`). Interacts with active sequence and playhead. |
 | `Visual Styles/` | **Cinematic Style Presets** | Preset configurations for motion design, camera moves, color palettes, and retro mystery documentaries. |
 
 ---
@@ -58,13 +58,13 @@ graph TD
    ```
    *Note: This automatically builds `RAVIX.exe` and `RAVIX.McpHost.exe`, validates health checks, and installs to `%LOCALAPPDATA%\Programs\RAVIX`.*
 3. Alternatively, download the pre-compiled production binaries directly from GitHub Releases:
-   - [RAVIX v10.0.144 Release Assets](https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.144)
+   - [RAVIX v10.0.147 Release Assets](https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.147)
 
 ### Step 3.2: Installing RAVIX Flow (Google Flow Extension)
 1. In Chrome / Brave, open `chrome://extensions/`.
 2. Toggle **Developer Mode** ON.
 3. Click **Load Unpacked** and select the `Chrome_Extension/` directory.
-4. Verify the side panel and popup display: **RAVIX Flow v10.0.144**.
+4. Verify the side panel and popup display: **RAVIX Flow v10.0.147**.
 
 ### Step 3.3: Installing RAVIX Studio (Premiere Pro CEP Extension)
 1. Copy or symlink `CEP_Extension_v9/` to the Premiere CEP directory:
@@ -110,7 +110,7 @@ curl http://127.0.0.1:17841/diag_text
 
 ## 5. Metadata & Version Invariants
 
-- **System Version**: `10.0.144`
+- **System Version**: `10.0.147`
 - **Creator / Original Author**: Ranjan Vishwakarma ([@ranjanvish](https://github.com/ranjanvish))
 - **Local Host URL**: `http://127.0.0.1:17841`
 - **Supported Companion Repos**:

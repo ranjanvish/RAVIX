@@ -2437,6 +2437,12 @@
     let workflowProjects = null;
     const composerDrafts = new Map();
 
+    function autoResize(){
+      const input=$('prompt');
+      input.style.height='auto';
+      input.style.height=Math.min(input.scrollHeight,180)+'px';
+    }
+
     function setWorkflowProjects(data) {
       if(!Array.isArray(data.projects))return;
       const list=data.projects.filter(p=>p&&/^[a-f0-9]{32}$/i.test(p.id)&&typeof p.name==='string');
@@ -2453,7 +2459,8 @@
       $('prompt').value=draft?.text||'';pendingAttachments=draft?.attachments||[];
       currentRequestId=draft?.requestId||null;lastSubmittedPayload=draft?.lastPayload||null;
       renderPendingAttachments();autoResize();
-      cursor=0;messages=[];chunks.clear();inTestTurn=false;epoch++;run='';
+      cursor=0;messages=[];chunks.clear();inTestTurn=false;epoch++;run='';active=false;runningProvider='';
+      $('feed-mount').replaceChildren();renderQueue();
       showError('');updateControls();renderFeed();
       if(pid)void poll().then(scrollToBottom);
     }
@@ -2764,7 +2771,7 @@
 
         body: JSON.stringify(data)
 
-      } : {};
+      } : { signal: AbortSignal.timeout(15000) };
 
       const res = await fetch('/agent-chat/' + path, opts);
 
@@ -3584,7 +3591,7 @@
 
         showError('');
 
-        const txt = e.text || '';
+        const txt = (e.text || '').replace(/\n\nFollow the requested deliverable\. For a writing request, deliver the actual story or documentary script in the user’s language\. For a production request, discover the relevant live RAVIX tools via ravix_tool_catalog and use them for the requested work\. Report verified outputs and specific failures\. Use scene or clip timing\. Never install or run WhisperX\.(?:\n\nSave reviewed deliverables and supporting project files to the selected project output folder: [^\n]+\. Preserve previous versions; do not overwrite them\.)?$/, '');
 
         const exists = messages.some(m => m.role === 'user' && (m.run === e.run || (m.content === txt && Math.abs((m.rawTime || 0) - (e.timestamp ? new Date(e.timestamp).getTime() : 0)) < 4000)));
 
@@ -3746,7 +3753,7 @@
 
         showError('');
 
-        const text = e.text || e.item?.text || '';
+        const text = (e.source==='ravix_local'?'RAVIX local · ':'') + (e.text || e.item?.text || '');
 
         const itemId = e.item?.id;
 
@@ -3874,7 +3881,8 @@
           }
         }
 
-        ensureSystemCard();
+        active=res.state==='running';
+        ensureSystemCard();renderFeed();
 
         updateControls();
 
@@ -4154,6 +4162,14 @@
       });
     }
 
+    const creatorCommands={
+  '/story':'Ek kahani likho. Vishay: ',
+  '/documentary':'Documentary script likho, scene-wise narration aur visual direction ke saath. Vishay: ',
+  '/edit':'Attached footage edit karo. Brief: ',
+  '/preview':'Is project ka preview taiyar karo aur preview ka path do.',
+  '/render':'Is project ka final video render karo aur output verify karo.',
+  '/tools':'Live RAVIX tool catalog dekho aur available tools kaam ke hisaab se batao.'
+};
     async function sendMessage() {
 
       if (importingAttachments || isSubmitting) return;
@@ -4163,27 +4179,25 @@
       const promptInput = $('prompt');
 
       let text = promptInput.value.trim();
+      const quickGreetings = localStorage.getItem('ravix.quickGreetings')==='off'?'off':'on';
       const originalText = text;
+      let outputFolder="";
+      const command=text.split(/\s+/,1)[0];
+      if(Object.hasOwn(creatorCommands,command)) text=creatorCommands[command]+' '+text.slice(command.length).trim();
 
       const atts = pendingAttachments.map(a => a.path);
 
 
 
       if (!text && !atts.length) return;
-      const codeOnly=/(?:only|pure(?:ly)?|fully|सिर्फ|केवल|पूरा|फुली)[\s\S]{0,55}(?:code|कोड)|(?:code|कोड)[\s\S]{0,55}(?:only|सिर्फ|केवल|से)/i.test(text)&&/(?:hyperframes?|हाइपरफ्रेम|हाइपरफ्रेम्स)/i.test(text);
-      if(codeOnly) text+='\n\nProduction constraint: create the visuals as code-driven HyperFrames animation. Do not substitute previously generated images, stock imagery, footage, or Google Flow media unless I explicitly request them. Preserve the selected project script and narration; check the rendered source and output before claiming code-only.';
       if(active){
-        const entry={request_id:'req_'+crypto.randomUUID().replace(/-/g,''),project_id:pid,provider:$('provider').value,model:$('model').value,effort:$('effort').value,message:text,attachments:atts,state:'queued'};
+        const entry={request_id:'req_'+crypto.randomUUID().replace(/-/g,''),project_id:pid,provider:$('provider').value,model:$('model').value,effort:$('effort').value,quick_greetings:quickGreetings,message:originalText,agent_task:text,attachments:atts,state:'queued'};
         queuedMessages.push(entry);saveQueue();promptInput.value='';pendingAttachments=[];renderPendingAttachments();autoResize();renderQueue();updateControls();return;
       }
 
       if(workflowProjects && pid){
         isSubmitting=true;updateControls();
-        try{const prepared=await prepareCreatorProject(pid);if(prepared.id!==pid)throw Error('Project changed during preparation');
-          if(prepared.job)promptInput.value=text+'\n\nUse the selected project’s attached script and original voice-over. WhisperX alignment job '+prepared.job+' is already running; poll it and preserve its word timings. Do not invent narration or omit the audio.';
-          else if(prepared.hasMaterials)promptInput.value=text+'\n\nUse the selected project’s attached script and original voice-over; inspect its saved workflow and timings before production.';
-          if(prepared.job||prepared.hasMaterials)text=promptInput.value.trim();
-          if(prepared.outputFolder)text+='\n\nSave reviewed deliverables and supporting project files to the selected project output folder: '+prepared.outputFolder+'. Preserve previous versions; do not overwrite them.';
+        try{const prepared=await prepareCreatorProject(pid);if(prepared.id!==pid)throw Error('Project changed during preparation');outputFolder=prepared.outputFolder||'';
         }catch(e){showError(e.message);return;}finally{isSubmitting=false;updateControls();}
       }
 
@@ -4210,7 +4224,14 @@
 
 
 
+
+
       const isSamePayload = lastSubmittedPayload &&
+
+        lastSubmittedPayload.project_id === pid &&
+        lastSubmittedPayload.provider === $('provider').value &&
+        lastSubmittedPayload.model === $('model').value &&
+        lastSubmittedPayload.effort === $('effort').value &&
 
         lastSubmittedPayload.text === text &&
 
@@ -4222,7 +4243,8 @@
 
         currentRequestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
 
-        lastSubmittedPayload = { text, atts: [...atts] };
+        lastSubmittedPayload = { text, atts: [...atts], project_id: pid,
+          provider: $('provider').value, model: $('model').value, effort: $('effort').value };
 
       }
 
@@ -4259,7 +4281,8 @@
 
           effort: $('effort').value,
 
-          message: text,
+          quick_greetings:quickGreetings, message: originalText,
+          agent_task: text, output_folder: outputFolder,
 
           attachments: atts
 
@@ -4290,6 +4313,11 @@
       } catch (e) {
 
         showError(e.message + ' — Message text preserved. Check connection.');
+
+        // A rejected send never started a turn. Reconcile with the hub before
+        // treating subsequent messages as queued work. Never resend here:
+        // a connection failure can also hide a successfully accepted request.
+        await poll();
 
       } finally {
 
@@ -4942,7 +4970,21 @@
   }
   for(const event of ['pointerover','focusin','change'])configStrip.addEventListener(event,showFullChoice);
 </script>
-</body>
+<style>
+body{background:#f4f3ef!important}.cw-shell{max-width:1080px;margin:auto;background:#faf9f6;padding-inline:clamp(12px,3vw,42px);box-sizing:border-box}.compact-toolbar{background:transparent!important}.cw-messages{background:transparent!important}.cw-composer{background:white!important;border-radius:18px!important;box-shadow:0 4px 22px #17222a12}
+#brief-types{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;color:#203632;font:600 14px 'Segoe UI',sans-serif}#brief-types button{background:#fff;border:1px solid #cad6d0;border-radius:20px;padding:6px 13px;color:#204536;cursor:pointer}#brief-types button:hover{background:#e4efe7}
+</style><script>
+(()=>{
+const form=document.getElementById('composer-form'),prompt=document.getElementById('prompt');
+const row=document.createElement('div');row.id='brief-types';row.setAttribute('aria-label','Brief starters');
+const starters=creatorCommands;
+for(const [name,value] of Object.entries(starters)){
+ const button=document.createElement('button');button.type='button';button.textContent=name;
+ button.onclick=()=>{const draft=prompt.value.trim();prompt.value=value+(draft?' '+draft:'');prompt.dispatchEvent(new Event('input',{bubbles:true}));prompt.focus();};row.append(button);
+}
+const label=document.createElement('label'),fast=document.createElement('input');fast.type='checkbox';fast.checked=localStorage.getItem('ravix.quickGreetings')!=='off';fast.onchange=()=>localStorage.setItem('ravix.quickGreetings',fast.checked?'on':'off');label.append(fast,' Instant local greetings');row.append(label);form.before(row);prompt.placeholder='Brief likhein ya /story ke baad apna topic dein…';
+})();
+</script><style>.cw-shell{max-width:none!important;width:100%;padding-inline:clamp(12px,2vw,32px)}#messages:empty:before{content:"Start this project’s conversation";display:block;text-align:center;margin:12vh auto;color:#5c7169;font-size:20px}</style></body>
 
 </html>
 

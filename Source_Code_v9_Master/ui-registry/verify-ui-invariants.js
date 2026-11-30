@@ -34,47 +34,9 @@ console.log('\n========================================');
 console.log('🛡️  RAVIX ATOMIC COMPONENT INTEGRITY GUARD');
 console.log('========================================\n');
 
-// 1. Invariant: #ravix-agent-dock must be directly attached to body, not trapped in any modal
-const dockIndex = workflowHtml.indexOf('id="ravix-agent-dock"');
-const advancedModalIndex = workflowHtml.indexOf('id="advancedModal"');
-const advancedModalEndIndex = workflowHtml.indexOf('<!-- Style Preview Animation Modal -->');
-
-check(
-  'chat.dock.not_in_modal',
-  dockIndex > advancedModalEndIndex,
-  '#ravix-agent-dock is trapped inside #advancedModal or an unclosed modal overlay!'
-);
-
-// 2. Invariant: #advancedModal must cleanly close before #stylePreviewModal
-const advWindowCount = (workflowHtml.slice(advancedModalIndex, advancedModalEndIndex).match(/<div class="modal-window">/g) || []).length;
-check(
-  'workflow.settings_modal.structure',
-  advWindowCount === 1,
-  `#advancedModal structure is corrupted (window count: ${advWindowCount})`
-);
-
-// 3. Invariant: Both Settings tabs must exist
-check(
-  'workflow.settings_modal.tabs',
-  workflowHtml.includes('id="tabBtnSequence"') && workflowHtml.includes('id="tabBtnProfile"'),
-  'Settings modal missing tabBtnSequence or tabBtnProfile'
-);
-check(
-  'workflow.settings_modal.tab_contents',
-  workflowHtml.includes('id="tabContentSequence"') && workflowHtml.includes('id="tabContentProfile"'),
-  'Settings modal missing tabContentSequence or tabContentProfile'
-);
-
-// 4. Invariant: User profile inputs must exist in workflow settings
-check(
-  'chat.user_profile.inputs',
-  workflowHtml.includes('id="workflowProfileNameInput"') &&
-  workflowHtml.includes('id="workflowProfileInitialsInput"') &&
-  workflowHtml.includes('id="workflowProfilePicInput"') &&
-  workflowHtml.includes('id="workflowProfileAvatarWrap"'),
-  'User profile form fields missing in Settings modal'
-);
-
+check('creator.chat',workflowHtml.includes('<iframe title="Project conversation" src="/agent-chat/ui"></iframe></main><dialog>'),'Project conversation must mount outside the project dialog');
+check('creator.library',['new','search','details','browse','save','remove'].every(id=>workflowHtml.includes('id="'+id+'"')),'Missing project library control');
+check('creator.project_sync',workflowHtml.includes('ravix-workflow-projects') && chatHtml.includes('setWorkflowProjects(ev.data)'),'Project selection handshake missing');
 // 5. Invariant: Chat Header Toolbar layout contract
 check(
   'chat.toolbar.grid_layout',
@@ -85,7 +47,7 @@ check(
 check(
   'chat.toolbar.project_card_columns',
   chatHtml.includes('grid-template-columns: minmax(0, 1fr) 22px 22px;'),
-  'Project card grid must be exactly "minmax(0, 1fr) 30px 30px;" to prevent card enlargement'
+  'Project card grid must be exactly "minmax(0, 1fr) 22px 22px;" to prevent card enlargement'
 );
 
 check(
@@ -123,13 +85,7 @@ check(
   'Chat feed avatar helpers or streaming typing dots missing'
 );
 
-// 8. Invariant: Clean suite nav without duplicate arrows
-check(
-  'workflow.sidebar.single_arrow',
-  workflowHtml.includes('id="suiteNav"') && !workflowHtml.includes('←'),
-  'Sidebar contains duplicate raw unicode arrows in suite button'
-);
-
+check('creator.dashboard_return',workflowHtml.includes('id="back"') && workflowHtml.includes("type:'ravix-suite'"),'Dashboard return missing');
 // 9. Invariant: Chat File Reveal & Explorer Opener
 check(
   'chat.file_reveal.chip_and_endpoint',

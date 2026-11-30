@@ -351,7 +351,7 @@ async function createSubclip(ctx, projectItemId, name, startTime, endTime, hasHa
         if (!item) return JSON.stringify({ success: false, error: "Project item not found" });
         var startTicks = __secondsToTicks(${startTime});
         var endTicks = __secondsToTicks(${endTime});
-        item.createSubClip(${JSON.stringify(name)}, startTicks, endTicks, ${hardBounds}, ${audio}, ${video});
+        var sub = item.createSubClip(${JSON.stringify(name)}, startTicks, endTicks, ${hardBounds}, ${video}, ${audio}); if (!sub || !sub.nodeId) return JSON.stringify({success:false,error:"Premiere did not create the requested subclip"});
         return JSON.stringify({
           success: true,
           message: "Subclip created",

@@ -310,6 +310,55 @@ def _dispatch(req,db):
         result=clip_extract.cut(req.get('data') or {},rid)
         db.execute('INSERT INTO receipts VALUES(?,?,?)',(rid,payload,json.dumps(result))); db.commit()
         return result
+    if action in ('creator_folder','creator_delete_plan','creator_delete'):
+        import shutil
+        key=str(req.get('run_id',''))
+        if not re.fullmatch('[0-9a-f]{32}',key): raise ValueError('Invalid project ID')
+        managed=DATA.parent/'CreatorFolders'
+        record=managed/(key+'.json')
+        chat=DATA.parent/'AgentChat'
+        registry=DATA.parent/'hyperframes'/'projects'
+        manifest=registry/(key+'.json')
+        args=req.get('data') or {}
+        if action=='creator_folder':
+            if record.exists(): return json.loads(record.read_text(encoding='utf8'))
+            base=Path(args['parent']).resolve(strict=True) if args.get('parent') else (chat/'drafts').resolve()
+            base.mkdir(parents=True,exist_ok=True)
+            label=re.sub(r'[^\w -]+','',str(args.get('name','Project'))).strip()[:50] or 'Project'
+            dest=base/(label+'-'+key[:8])
+            dest.mkdir(exist_ok=False)
+            result={'folder':str(dest),'id':key}
+            managed.mkdir(exist_ok=True)
+            record.write_text(json.dumps(result),encoding='utf8')
+            return result
+        roots=[DATA/key,chat/'drafts'/key]
+        if record.exists():
+            dest=Path(json.loads(record.read_text(encoding='utf8'))['folder'])
+            if not dest.name.endswith('-'+key[:8]): raise ValueError('Folder ownership mismatch')
+            roots.append(dest)
+        if manifest.exists():
+            meta=json.loads(manifest.read_text(encoding='utf-8-sig'))
+            dest=Path(meta['path'])
+            if meta.get('id')!=key or not dest.is_absolute(): raise ValueError('Invalid HyperFrames project record')
+            if dest.exists() and not (dest/'hyperframes.json').is_file(): raise ValueError('Cannot verify HyperFrames project directory')
+            roots.append(dest)
+        roots=list(dict.fromkeys(p.absolute() for p in roots if p.exists()))
+        protected=[Path.home(),ROOT,DATA,registry,chat,Path.home()/'Downloads',Path.home()/'Documents',Path.home()/'Desktop',Path.home()/'Pictures']
+        for other in registry.glob('*.json'):
+            if other!=manifest:
+                v=json.loads(other.read_text(encoding='utf-8-sig')).get('path')
+                if v: protected.append(Path(v))
+        for folder in roots:
+            if folder.resolve()!=folder or any(folder==q.resolve() or folder in q.resolve().parents for q in protected):
+                raise ValueError('Shared or redirected project path; deletion refused')
+        files=[manifest,record,*chat.glob(key+'-*.jsonl'),*chat.glob(key+'-*.session'),chat/(key+'.jsonl'),chat/(key+'.session')]
+        result={'folders':[str(x) for x in roots],'files':[str(x) for x in files if x.is_file()]}
+        if action=='creator_delete_plan': return result
+        if args.get('confirm_id')!=key or args.get('plan')!=result: raise ValueError('Project changed. Review the deletion again.')
+        for folder in roots: shutil.rmtree(folder)
+        for file in files: file.unlink(missing_ok=True)
+        db.execute('DELETE FROM runs WHERE id=?',(key,));db.commit()
+        return {'deleted':True,'id':key}
     if action=='delete_project':
         project_id=str(req.get('run_id') or '')
         if not re.fullmatch(r'[a-f0-9]{32}',project_id): raise ValueError('Invalid project ID')

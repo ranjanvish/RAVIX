@@ -1854,7 +1854,7 @@ export class PremiereProBridge {
         return JSON.stringify({ success: false, error: e.toString() });
       }
     `;
-        return await this.executeScript(script, 300000);
+        return await this.executeScript(script, 55000);;
     }
     async renderSequence(sequenceId, outputPath, presetPath, options = {}) {
         const sourceRange = options.sourceRange ?? 'entire';

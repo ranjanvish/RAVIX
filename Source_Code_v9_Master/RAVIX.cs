@@ -272,6 +272,28 @@ namespace RAVIX
                 else if (method == "RunAction") await RunDashboardAction(arg);
                 else if (method == "SyncNow") SendDashboardActionResult(await System.Threading.Tasks.Task.Run(() => ExecuteDashboardSync()));
                 else if (method == "GetDashboardState") PushDashboardState();
+                else if (method == "CreatorAntigravity")
+                {
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(arg, @"\A[a-f0-9]{32}\z"))
+                        throw new ArgumentException("Select a Creator project first.");
+                    string dataRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+                    string cwd = Path.Combine(dataRoot, "workflows", arg);
+                    string folderRecord = Path.Combine(dataRoot, "CreatorFolders", arg + ".json");
+                    string hfRecord = Path.Combine(dataRoot, "hyperframes", "projects", arg + ".json");
+                    if (File.Exists(folderRecord) || File.Exists(hfRecord)) {
+                        bool owned = File.Exists(folderRecord);
+                        var record = new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(owned ? folderRecord : hfRecord));
+                        if (Convert.ToString(record["id"]) != arg) throw new ArgumentException("Project identity mismatch.");
+                        cwd = Convert.ToString(record[owned ? "folder" : "path"]);
+                    } else if (!Directory.Exists(cwd)) {
+                        cwd = Path.Combine(dataRoot, "AgentChat", "drafts", arg);
+                        Directory.CreateDirectory(cwd);
+                    }
+                    if (!Directory.Exists(cwd)) throw new DirectoryNotFoundException("Project folder is unavailable.");
+                    string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"agy\bin\agy.exe");
+                    if (!File.Exists(exe)) throw new FileNotFoundException("Antigravity CLI is unavailable.");
+                    Process.Start(new ProcessStartInfo(exe) { WorkingDirectory=cwd, UseShellExecute=true, WindowStyle=ProcessWindowStyle.Normal });
+                }
                 else if (method == "WorkflowBrowse") {
                     var picker=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(arg);
                     string[] paths=new string[0];

@@ -8,6 +8,7 @@ const data = process.env.RAVIX_DATA_DIR || (installedHere ? path.join(__dirname,
 const emit = value => process.stdout.write(JSON.stringify(value) + '\n');
 
 function fileFor(kind, id) {
+  if (!['draft', 'project', 'job'].includes(kind)) throw Error('Choose draft, project, or job.');
   if (kind === 'draft' && !id) return path.join(data, 'creator-current.json');
   if (!/^[a-f0-9]{32}$/.test(id || '')) throw Error('Supply a 32-character lowercase RAVIX ID.');
   if (kind === 'project') return path.join(data, 'workflows', id, 'revision.txt');
@@ -70,6 +71,8 @@ function watch(kind, id) {
 }
 
 async function main(args) {
+  // JSON is a global output option, not a positional command argument.
+  if (['run', 'watch', 'reference'].includes(args[0])) args = args.filter(arg => arg !== '--json');
   if (args[0] === 'doctor' || args[0] === 'agents' || args[0] === 'job' || args[0] === 'tools' || args[0] === 'video') {
     const result = await require('./ravix-orchestration-cli.cjs').execute(args);
     emit(result); if (result.ok === false) process.exitCode = 1; return;
@@ -78,9 +81,17 @@ async function main(args) {
     const action = args[1] || 'current';
     if (!['current','list','status','create','analyze','observe','skill','brief'].includes(action)) throw Error('Use reference current|list|status|create|analyze|observe|skill|brief');
     const request = {action:'reference_'+action,request_id:require('node:crypto').randomUUID()};
-    if (action==='create') request.data={path:path.resolve(args[2] || '')};
+    if (action==='create') {
+      if (!args[2]) throw Error('Supply the reference media path.');
+      const mediaPath = path.resolve(args[2]);
+      if (!fs.statSync(mediaPath).isFile()) throw Error('Reference media path must be a file.');
+      request.data={path:mediaPath};
+    }
     else if (!['current','list'].includes(action)) { if(!args[2])throw Error('Supply the reference study ID'); request.run_id=args[2]; }
-    if(action==='observe')request.data=JSON.parse(fs.readFileSync(args[3],'utf8').replace(/^\uFEFF/,''));
+    if(action==='observe') {
+      if (!args[3]) throw Error('Supply the observations JSON file.');
+      request.data=JSON.parse(fs.readFileSync(args[3],'utf8').replace(/^\uFEFF/,''));
+    }
     if(action==='brief')request.data={intent:args[3]||'skill'};
     const response=await fetch('http://127.0.0.1:17841/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(30000)});
     if(!response.ok)throw Error('RAVIX HTTP '+response.status);
