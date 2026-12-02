@@ -490,7 +490,7 @@ if (item.Id == "sfx_sound_engine")
                     string hindi = Path.Combine(root, @"models\hindi-align\pytorch_model.bin");
                     string english = Path.Combine(root, @"cache\wav2vec2_fairseq_large_lv60k_asr_ls960.pth");
                     return File.Exists(venvPy) && File.Exists(asr) && new FileInfo(asr).Length == 3087284237L
-                        && File.Exists(config) && File.Exists(tokenizer) && File.Exists(hindi)
+                        && File.Exists(config) && File.Exists(tokenizer) && (File.Exists(hindi) || File.Exists(Path.Combine(root, @"models\hindi-align\model.safetensors")))
                         && File.Exists(english) && new FileInfo(english).Length == 1262046195L;
                 }
                 string targetFile = Path.Combine(item.CustomPath, Path.GetFileName(item.VerifyRelativePath));
@@ -1249,7 +1249,7 @@ if (item.Id == "sfx_sound_engine")
             if (string.IsNullOrEmpty(pyExe))
                 throw new Exception("Python 3.10+ was not found on this PC. Please install Python or check PATH.");
 
-            string venvDir = Path.Combine(GlobalModelsRoot, @"WhisperX-Fast\runtime");
+            string venvDir = Path.Combine(targetDir, "runtime");
             string venvPy = Path.Combine(venvDir, @"Scripts\python.exe");
 
             if (!File.Exists(venvPy))

@@ -1,0 +1,45 @@
+RAVIX 10.0.148 - Windows x64
+
+1. Run the installer as your normal Windows user. It installs into
+   %LOCALAPPDATA%\Programs\RAVIX and creates a Start Menu shortcut.
+   Windows .NET Framework 4.8 and Microsoft Edge WebView2 Runtime are required.
+   This installer is unsigned. Verify SHA256SUMS.txt from the tagged release.
+2. Open RAVIX from Start Menu.
+3. In a Chromium browser, open its extensions page, enable Developer Mode,
+   choose Load unpacked, and select the installation's extension folder.
+   Sign into Google Flow with your own account. Generation may consume credits.
+4. For Premiere, install a compatible licensed Adobe Premiere Pro separately.
+   Open Window > Extensions > RAVIX Studio. The installer links the panel.
+5. For speech, load the included
+   Google-Speech-Generation\RAVIX-Speech-Assistant extension in your browser.
+   Sign into the required Google service with your own account.
+6. Connect your coding agent using the MCP executable shown below. Merge this
+   server into existing settings; do not replace other servers or credentials.
+   Command: %LOCALAPPDATA%\Programs\RAVIX\RAVIX.McpHost.exe
+   Args: --mcp-host Codex   (use Claude for Claude)
+   Expand %LOCALAPPDATA% to your absolute user path in JSON/TOML settings.
+   Keep the compatibility server name flow_connector_agent.
+7. Install Python 3.11, Node.js/npm and FFmpeg for modules that require them.
+   Use RAVIX's AI Models screen to install the models you need. Optional model
+   weights, GPU drivers, third-party software and cloud accounts are not bundled.
+8. Verify http://127.0.0.1:17841/status and use MCP initialize + tools/list.
+   Browser and Premiere connections require their extensions to be open and
+   connected; an HTTP 200 response alone does not prove those connections.
+
+Source build (Windows; Python 3.10+, Git, PowerShell, .NET compiler):
+  git clone --branch v10.0.148 https://github.com/ranjanvish/RAVIX.git
+  cd RAVIX
+  python release\build.py
+Output: dist\10.0.148\RAVIX-Setup-v10.0.148.exe
+
+Installer inspection without installing or changing Windows settings:
+  RAVIX-Setup-v10.0.148.exe --extract C:\some-empty-folder
+  powershell -File C:\some-empty-folder\Install.ps1 -FilesOnly -InstallRoot C:\test\RAVIX
+
+Existing development installations with junctions or a different CEP location
+need a manual migration. Setup refuses those layouts instead of overwriting
+linked source. Close RAVIX and its MCP sessions before upgrading.
+
+Scope: identical tagged application sources and packaged assets; not a clone
+of another user's browser sessions, private projects, credentials, installed
+models, generated outputs or licensed software. AI output is not deterministic.

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $statusPath = Join-Path $root 'status.json'
 $logPath = Join-Path $root 'manager.log'
-$packageVersion = '0.8.209'
+$packageVersion = '0.0.0'
 $packageFile = Join-Path $root 'node_modules\hyperframes\package.json'
 if (Test-Path -LiteralPath $packageFile) { $packageVersion = (Get-Content -LiteralPath $packageFile -Raw | ConvertFrom-Json).version }
 if ($packageVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid installed HyperFrames version' }
@@ -87,6 +87,7 @@ try {
     }
     if ($Action -eq 'install') {
         Need-Tool 'npm.cmd'
+        if (-not (Test-Path -LiteralPath $packageFile)) { $packageVersion = Get-LatestVersion }
         Set-Status $true 'Package' 'Installing HyperFrames and animation runtime into this folder.'
         Run-Checked 'Install HyperFrames packages' { npm.cmd install --prefix $root "hyperframes@$packageVersion" gsap@3 --no-audit --no-fund }
         if (-not (Test-Path -LiteralPath $browserExe)) {

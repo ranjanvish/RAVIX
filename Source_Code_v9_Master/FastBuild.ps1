@@ -5,6 +5,7 @@ param(
     [string]$Version,
     [switch]$ValidateOnly,
     [switch]$CompileOnly,
+    [string]$BuildOutput,
     [switch]$AllowSameVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -30,14 +31,15 @@ $files = @('RAVIX.cs','HubServer.cs','AiEngineManager.cs','PremiereEngine.cs',
     'VersionManager.cs','FlowHudAndZipBridge.cs','ProductionCoordinator.cs','AssemblyInfo.cs') +
     @(Get-ChildItem -LiteralPath (Join-Path $SourceRoot 'src') -Filter 'Ravix*.cs' -File | ForEach-Object { Join-Path 'src' $_.Name }) +
     @('Tesseract\RavixTesseract.cs','PremiereTimelineWorkflow\RavixPremiereTimelineWorkflow.cs')
-$required = @($exe,$csc,(Join-Path $SourceRoot 'ravix.ico'),(Join-Path $SourceRoot 'ravix-dashboard.html'),
+$required = @($csc,(Join-Path $SourceRoot 'ravix.ico'),(Join-Path $SourceRoot 'ravix-dashboard.html'),
     (Join-Path $SourceRoot 'webview2\Microsoft.Web.WebView2.Core.dll'),
     (Join-Path $SourceRoot 'webview2\Microsoft.Web.WebView2.WinForms.dll'),
     (Join-Path $SourceRoot 'webview2\WebView2Loader.dll'),
     (Join-Path $SourceRoot 'engine_src\video-tools.zip'),(Join-Path $SourceRoot 'model_setup.py'),
     (Join-Path $ChromeSource 'manifest.json')) + @($files | ForEach-Object { Join-Path $SourceRoot $_ })
+if (-not $CompileOnly) { $required += $exe }
 foreach ($file in $required) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing build input: $file" } }
-$installedVersion = (Get-Content -LiteralPath (Join-Path $InstallRoot 'hub-version.txt') -Raw).Trim()
+$installedVersion = if ($CompileOnly) { (Get-Content -LiteralPath (Join-Path $SourceRoot 'hub-version.txt') -Raw).Trim() } else { (Get-Content -LiteralPath (Join-Path $InstallRoot 'hub-version.txt') -Raw).Trim() }
 if ($installedVersion -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid installed version: $installedVersion" }
 if (-not $Version) {
     $parts = $installedVersion.Split('.')
@@ -46,7 +48,7 @@ if (-not $Version) {
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid target version: $Version" }
 if ([version]$Version -lt [version]$installedVersion -or ([version]$Version -eq [version]$installedVersion -and -not $AllowSameVersion)) { throw "Target $Version must be newer than installed $installedVersion (or use -AllowSameVersion for a same-version repair)" }
 $uiGuard = Join-Path $InstallRoot 'ui-registry\verify-ui-invariants.js'
-if (Test-Path -LiteralPath $uiGuard) {
+if (-not $CompileOnly -and (Test-Path -LiteralPath $uiGuard)) {
     & node $uiGuard
     if ($LASTEXITCODE -ne 0) { throw "FastBuild Aborted: UI Invariant Guard detected a layout/component regression." }
 }
@@ -85,7 +87,13 @@ try {
     $compileExit = $LASTEXITCODE
     Write-Output "CSC_EXIT_CODE=$compileExit"
     if ($compileExit -ne 0 -or -not (Test-Path -LiteralPath $stage)) { throw "Compilation failed; installed EXE was not changed (exit $compileExit)" }
-    if ($CompileOnly) { Write-Output "COMPILE_ONLY_OK|Version=$Version"; return }
+    if ($CompileOnly) {
+        if (-not $BuildOutput) { throw 'CompileOnly requires -BuildOutput so the result survives staging cleanup.' }
+        $BuildOutput = [IO.Path]::GetFullPath($BuildOutput)
+        New-Item -ItemType Directory -Path (Split-Path $BuildOutput -Parent) -Force | Out-Null
+        Copy-Item -LiteralPath $stage -Destination $BuildOutput
+        Write-Output "COMPILE_ONLY_OK|Version=$Version|Output=$BuildOutput"; return
+    }
     $metadataPaths = @((Join-Path $InstallRoot 'hub-version.txt'),(Join-Path $InstallRoot 'hub-build-stamp.txt'),
         (Join-Path $InstallRoot 'version.json'),(Join-Path $InstallRoot 'extension\manifest.json'),
         (Join-Path $InstallRoot 'cep_panel\CSXS\manifest.xml'))

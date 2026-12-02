@@ -6,7 +6,7 @@
 
 > **Author**: Ranjan Vishwakarma ([@ranjanvish](https://github.com/ranjanvish))  
 > **Repository**: [https://github.com/ranjanvish/RAVIX-Studio](https://github.com/ranjanvish/RAVIX-Studio)  
-> **Version**: `10.0.144`  
+> **Version**: `10.0.148`  
 > **Extension Bundle ID**: `com.ravix.studio`  
 > **Host Target**: Adobe Premiere Pro (v14.0 - 99.9+)
 

@@ -7,6 +7,7 @@ param(
 $ErrorActionPreference = "Stop"
 $yt = Join-Path $PSScriptRoot 'RAVIX AI Models\yt-dlp\yt-dlp.exe'
 $ff = Join-Path $PSScriptRoot 'RAVIX AI Models\WhisperX-Fast\runtime\Scripts\ffmpeg.exe'
+if (-not (Test-Path -LiteralPath $ff)) { $ff = (Get-Command ffmpeg.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source }
 if (-not (Test-Path -LiteralPath $yt)) { throw "RAVIX yt-dlp missing: $yt" }
 if (-not (Test-Path -LiteralPath $ff)) { throw "RAVIX FFmpeg missing: $ff" }
 $env:PATH = (Split-Path -Parent $ff) + [IO.Path]::PathSeparator + $env:PATH

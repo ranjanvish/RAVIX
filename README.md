@@ -5,12 +5,12 @@
 <h1 align="center">RAVIX: Next-Gen Creative AI Video Production & Automation Hub</h1>
 
 <p align="center">
-  <b>v10.0.147 — Master Production Release</b><br>
+  <b>v10.0.148 — Master Production Release</b><br>
   Created & Developed by <b><a href="https://github.com/ranjanvish">Ranjan Vishwakarma (@ranjanvish)</a></b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.147"><img src="https://img.shields.io/badge/Release-v10.0.147-blue.svg?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.148"><img src="https://img.shields.io/badge/Release-v10.0.148-blue.svg?style=flat-square" alt="Version" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-brightgreen.svg?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Runtime-.NET%204.8%20%7C%20Python%203.11-orange.svg?style=flat-square" alt="Runtime" />
   <img src="https://img.shields.io/badge/Adobe%20Premiere-CEP%2011%2B%20(v14.0--99.9)-blueviolet.svg?style=flat-square" alt="Premiere" />
@@ -86,21 +86,19 @@ Dual execution bridges connecting your NLE timeline directly with your browser g
 
 ---
 
-## 🤖 AI Agent Replication & Instant Setup
+## AI agent setup and source build
 
-If you or an AI agent (such as Antigravity, Claude, or Codex) need to recreate or run **RAVIX v10.0.147** identically:
+Give your agent this repository link and ask it to follow
+[AI_AGENT_BLUEPRINT.md](AI_AGENT_BLUEPRINT.md). For a fixed version, use tag
+`v10.0.148`. Build on Windows with `python release/build.py`; no existing RAVIX
+installation is required. Download the installer and SHA256SUMS from the
+[release](https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.148).
 
-1. Refer to **[`AI_AGENT_BLUEPRINT.md`](AI_AGENT_BLUEPRINT.md)** for complete end-to-end instructions.
-2. Build the hub:
-   ```cmd
-   cd Source_Code_v9_Master
-   FastBuild.cmd
-   ```
-3. Or download pre-compiled production binaries directly from **[GitHub Release v10.0.147](https://github.com/ranjanvish/RAVIX/releases/tag/v10.0.147)**:
-   - `RAVIX.exe` (Production Hub)
-   - `RAVIX.McpHost.exe` (MCP Host Engine)
+See [setup instructions](release/GETTING_STARTED.txt) and
+[validation](release/VALIDATION.md). The code and packaged assets are versioned;
+accounts, Adobe, optional model weights and upstream dependencies need their own
+setup. Full workstation or byte-identical AI-output reproduction is not promised.
 
----
 
 ## 📜 License
 

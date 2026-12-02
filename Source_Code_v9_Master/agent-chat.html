@@ -3272,7 +3272,17 @@
 
         // Build message text first so the same path is not rendered twice.
         const seenImages = new Set();
-        const contentHtml = !isSystem && msg.role !== 'approval' ? renderMarkdown(msg.content, seenImages) : '';
+        let contentHtml = '';
+        if (!isSystem && msg.role !== 'approval') {
+          if (msg.renderedText !== msg.content || msg.renderedMarkup === undefined) {
+            msg.renderedMarkup = renderMarkdown(msg.content, seenImages);
+            msg.renderedText = msg.content;
+            msg.renderedImages = [...seenImages];
+          } else {
+            for (const image of msg.renderedImages) seenImages.add(image);
+          }
+          contentHtml = msg.renderedMarkup;
+        }
 
         // Attachments
 
@@ -3865,6 +3875,7 @@
 
         if (token !== epoch) return;
 
+        const previousActive=active;
         cursor = res.cursor;
 
         run = res.run;
@@ -3882,13 +3893,13 @@
         }
 
         active=res.state==='running';
-        ensureSystemCard();renderFeed();
+        if(lines.length || previousActive!==active) renderFeed();
 
         updateControls();
 
         if (active) {
 
-          setTimeout(poll, 60);
+          setTimeout(poll, 0);
 
         } else { setTimeout(drainQueue, 0); }
 

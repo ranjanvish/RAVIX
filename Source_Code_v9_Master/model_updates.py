@@ -47,6 +47,15 @@ def main():
     status('Checking official release version…')
     try:
         python=ROOT/'RAVIX AI Models'/'WhisperX-Fast'/'runtime'/'Scripts'/'python.exe'
+        if a.id == 'rembg_u2netp_2026':
+            local = ROOT/'RAVIX AI Models'/'Rembg-Cutout'/'runtime'/'Scripts'/'python.exe'
+            if local.is_file():
+                python = local
+        if a.id == 'whisper_medium_legacy':
+            python = ROOT/'RAVIX AI Models'/'Whisper-Medium'/'runtime'/'Scripts'/'python.exe'
+        if a.id in PACKAGES and not python.is_file():
+            result.update(installed='not installed', message='Not installed. Use Install / Repair in AI Models.')
+            return
         if a.id == 'earshot_engine':
             ear_dir = ROOT / 'RAVIX AI Models' / 'Earshot'
             try:
@@ -219,7 +228,10 @@ def main():
         latest=data['version'] if a.id=='hyperframes_engine' else data['info']['version']
         result.update(installed=installed,latest=latest)
         # Compare release versions with packaging, not lexicographic strings.
-        available=run([str(python),'-c',"from packaging.version import Version; print(Version(%r)>Version(%r))"%(latest,installed)])=='True'
+        if a.id == 'hyperframes_engine':
+            available = _version_newer(latest, installed)
+        else:
+            available=run([str(python),'-c',"from packaging.version import Version; print(Version(%r)>Version(%r))"%(latest,installed)])=='True'
         result['available']=available
         result['message']=('Update available: '+installed+' → '+latest) if available else 'Up to date: '+installed
         if a.install and available:
@@ -228,9 +240,9 @@ def main():
                 if line and ('Downloading' in line or 'Installing' in line or 'Collecting' in line or 'Building' in line):
                     status('Installing '+latest+': '+line[:200])
             if a.id=='hyperframes_engine':
-                run(['cmd.exe','/d','/c','npm.cmd','install','--prefix',str(home),'hyperframes@'+latest,'--no-audit','--no-fund'], progress_callback=_pip_progress)
-                status('Package downloaded; verifying HyperFrames render…')
-                run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(home/'Manage-HyperFrames.ps1'),'-Action','verify'])
+                action = 'update' if pkg_path.is_file() else 'install'
+                run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(home/'Manage-HyperFrames.ps1'),'-Action',action])
+                latest = json.loads(pkg_path.read_text())['version']
                 (home/'version.txt').write_text(latest)
             else:
                 run([str(python),'-m','pip','install','--upgrade',package+'=='+latest,'transformers<5'], progress_callback=_pip_progress)
